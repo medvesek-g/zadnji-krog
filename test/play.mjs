@@ -7,6 +7,6 @@ export async function boot({ w = 960, h = 540, url = process.env.PAGE || 'file:/
 }
 // ukaz v delavcu gostitelja (samo razvojna različica)
 export const host = (p, s) => p.evaluate((s) => new Promise((r) => { const n = window.__app.net; n.dbg = r; n.w.postMessage({ c: 'eval', s }); setTimeout(() => r('timeout'), 8000); }), s);
-export const solo = async (g, set) => { if (set) await g.p.evaluate((s) => localStorage.setItem('zk.host', JSON.stringify(s)), { bots: 50, squad: 'mix', diff: 1, speed: 1, ff: false, resp: 'off', ...set }); await g.p.evaluate((v) => { window.__app.settings.tpp = v; }, set?.view === 'tpp'); await g.p.click('#solo'); await g.p.waitForFunction(() => window.__app.view0 === 'game', null, { timeout: 60000 }); await g.p.waitForTimeout(500); };
+export const solo = async (g, set) => { await g.p.evaluate((s) => localStorage.setItem('zk.host', JSON.stringify(s)), { bots: 50, squad: 'mix', diff: 1, speed: 1, ff: false, resp: 'off', ...set }); await g.p.evaluate((v) => { window.__app.settings.tpp = v; }, set?.view === 'tpp'); await g.p.click('#solo'); await g.p.waitForFunction(() => window.__app.view0 === 'game', null, { timeout: 60000 }); await g.p.waitForTimeout(500); };
 // prestavi igralca na tla
 export const put = (p, x, z, items = '') => host(p, `const c=sim.humans[0]; c.mode=0; c.x=${x}; c.z=${z}; c.y=host.W.col.groundAt(${x},${z},.3,host.W.terrain.h(${x},${z})+1.2); c.epoch++; ${items}; c.invDirty=true; sim.tell(c.id,'pos',c.epoch,c.x,c.y,c.z,0,0,0,0); return [c.x,c.y,c.z,c.mode];`);

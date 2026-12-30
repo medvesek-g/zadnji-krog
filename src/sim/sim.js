@@ -164,20 +164,20 @@ export class Sim {
   dropGun(c, g) { const p = this.dropPos(c); this.spawnItem(g.id, 1, p[0], p[1], p[2], { g: { mag: g.mag, att: { ...g.att } } }); }
   drop(c, m) {
     const v = c.inv, p = this.dropPos(c); if (c.dead) return;
-    if (m.k === 'w') { const g = v.w[m.s]; if (!g) return; v.w[m.s] = null; this.dropGun(c, g); if (c.slot === m.s) { this.cancelRel(c); const n = [0, 1, 2, 3].find((s) => v.w[s]); c.slot = n ?? 3; } }
+    if (m.k === 'w') { const g = [0, 1, 2, 3].includes(m.s) && v.w[m.s]; if (!g) return; v.w[m.s] = null; this.dropGun(c, g); if (c.slot === m.s) { this.cancelRel(c); const n = [0, 1, 2, 3].find((s) => v.w[s]); c.slot = n ?? 3; } }
     else if (m.k === 'helm' || m.k === 'vest') { const a = v[m.k]; if (!a) return; v[m.k] = null; this.spawnItem(a.id, 1, p[0], p[1], p[2], { dur: a.dur }); this.trim(c); }
     else if (m.k === 'pack') { if (!v.pack) return; const o = v.pack; v.pack = 0; this.spawnItem(o, 1, p[0], p[1], p[2]); this.trim(c); }
-    else if (m.k === 'bag') { const n = IT.take(v, m.id, Math.max(1, Math.min(999, m.n | 0))); if (n) this.spawnItem(+m.id, n, p[0], p[1], p[2]); }
+    else if (m.k === 'bag') { const n = IT.take(v, m.id | 0, Math.max(1, Math.min(999, m.n | 0))); if (n) this.spawnItem(m.id | 0, n, p[0], p[1], p[2]); }
     c.invDirty = true;
   }
   trim(c) { const v = c.inv; let g = 200; while (IT.freeWt(v) < 0 && g-- > 0) { const k = Object.keys(v.bag).sort((a, b) => ITEMS[b].wt * v.bag[b] - ITEMS[a].wt * v.bag[a])[0]; if (!k) break; const i = ITEMS[k], over = -IT.freeWt(v), n = IT.take(v, k, Math.max(1, Math.ceil(over / i.wt))), p = this.dropPos(c); this.spawnItem(+k, n, p[0], p[1], p[2]); } }
   attach(c, id, s) { const v = c.inv, g = v.w[s]; if (!g || !IT.count(v, id) || !IT.canAttach(g.id, id)) return; const k = ITEMS[id].slot, old = g.att[k]; IT.take(v, id, 1); g.att[k] = id; if (old) v.bag[old] = (v.bag[old] || 0) + 1; if (k === 'mag') g.mag = Math.min(g.mag, IT.magSize(g)); c.invDirty = true; }
   moveAtt(c, s, k, to) { // dodatek neposredno z orožja na orožje (tudi pri polni torbi)
-    const a = c.inv.w[s], b = c.inv.w[to]; if (!a || !b || a === b || !a.att[k]) return; const id = a.att[k]; if (!IT.canAttach(b.id, id)) { this.tell(c.id, 'msg', 'Ta dodatek ne gre na to orožje'); return; }
+    const a = c.inv.w[s], b = c.inv.w[to]; if (!a || !b || a === b || !Object.hasOwn(a.att, k) || !a.att[k]) return; const id = a.att[k]; if (!IT.canAttach(b.id, id)) { this.tell(c.id, 'msg', 'Ta dodatek ne gre na to orožje'); return; }
     const o = b.att[k]; if (o && IT.canAttach(a.id, o)) { a.att[k] = o; b.att[k] = id; } else { b.att[k] = id; delete a.att[k]; if (o) { if (IT.fits(c.inv, o, 1)) c.inv.bag[o] = (c.inv.bag[o] || 0) + 1; else { const p = this.dropPos(c); this.spawnItem(o, 1, p[0], p[1], p[2]); } } }
     for (const g of [a, b]) { const m = IT.magSize(g); if (g.mag > m) { const am = IT.AMMO_ID(g.id); c.inv.bag[am] = (c.inv.bag[am] || 0) + g.mag - m; g.mag = m; } } this.trim(c); c.invDirty = true;
   }
-  detach(c, s, k) { const v = c.inv, g = v.w[s]; if (!g || !g.att[k]) return; const a = g.att[k]; delete g.att[k]; const m = IT.magSize(g); if (g.mag > m) { const am = IT.AMMO_ID(g.id); v.bag[am] = (v.bag[am] || 0) + g.mag - m; g.mag = m; } if (IT.fits(v, a, 1)) v.bag[a] = (v.bag[a] || 0) + 1; else { const p = this.dropPos(c); this.spawnItem(a, 1, p[0], p[1], p[2]); } this.trim(c); c.invDirty = true; }
+  detach(c, s, k) { const v = c.inv, g = v.w[s]; if (!g || !Object.hasOwn(g.att, k) || !g.att[k]) return; const a = g.att[k]; delete g.att[k]; const m = IT.magSize(g); if (g.mag > m) { const am = IT.AMMO_ID(g.id); v.bag[am] = (v.bag[am] || 0) + g.mag - m; g.mag = m; } if (IT.fits(v, a, 1)) v.bag[a] = (v.bag[a] || 0) + 1; else { const p = this.dropPos(c); this.spawnItem(a, 1, p[0], p[1], p[2]); } this.trim(c); c.invDirty = true; }
 
   // --- vrata
   toggleDoor(i, open) { const d = this.W.doors[i]; if (!d) return; const o = open === undefined ? !this.W.col.doorOpen[i] : open; if (!!this.W.col.doorOpen[i] === !!o) return; this.W.col.setDoor(i, o); this.doorLog[i] = o ? 1 : 0; this.emit('door', i, o ? 1 : 0); }
@@ -238,7 +238,7 @@ export class Sim {
     }
   }
   humanHit(c, m) { // odjemalec poroča zadetek svoje krogle
-    const t = this.chars[m.id], w = ITEMS[m.w]; if (!t || !w || w.cat !== 'weapon' || c.dead) return; if (!c.inv.w.some((g) => g && g.id === m.w) && m.w !== ID.fist) return; const n = clamp(m.n | 0 || 1, 1, w.pel || 1), d = clamp(+m.d || 0, 0, 1000); if (w.slot === 'm') { if (dist2(t.x, t.z, c.x, c.z) > 4.5) return; this.damage(t, w.d * this.partMul(w, m.p), c, m.w, m.p); return; } if (this.t - c.shotsT > 4) return; for (let i = 0; i < n && !t.dead; i++) { if (t.knocked && i > 0 && !m.k) break; this.damage(t, this.bulletDmg(w, m.p, d), c, m.w, m.p); }
+    const t = this.chars[m.id | 0], w = ITEMS[m.w | 0]; if (!t || !w || w.cat !== 'weapon' || c.dead) return; if (!c.inv.w.some((g) => g && g.id === m.w) && m.w !== ID.fist) return; const n = clamp(m.n | 0 || 1, 1, w.pel || 1), d = clamp(+m.d || 0, 0, 1000); if (w.slot === 'm') { if (dist2(t.x, t.z, c.x, c.z) > 4.5) return; this.damage(t, w.d * this.partMul(w, m.p), c, m.w, m.p); return; } if (this.t - c.shotsT > 4) return; for (let i = 0; i < n && !t.dead; i++) { if (t.knocked && i > 0 && !m.k) break; this.damage(t, this.bulletDmg(w, m.p, d), c, m.w, m.p); }
   }
   humanShot(c, m) { const g = this.gun(c); if (!g || g.mag <= 0 || c.dead || c.knocked) { c.invDirty = true; return; } if (c.act) this.cancelAct(c); c.rel = null; g.mag--; c.shotAck = m.n; this.shotNoise(c, g, +m.y || 0, +m.p || 0); }
 
@@ -283,7 +283,7 @@ export class Sim {
     if (this.ended) return; const teams = new Map(); for (const c of this.chars) if (this.inGame(c)) teams.set(c.team, (teams.get(c.team) || 0) + 1);
     if (teams.size <= 1) { this.ended = true; const w = teams.size ? [...teams.keys()][0] : -1; for (const c of this.chars) if (c.team === w) c.place = 1; this.emit('end', w, this.stats(), this.chars.filter((c) => c.team === w).map((c) => c.id)); return; }
     for (let t = 0; t < this.hteams; t++) if (!teams.has(t) && !this.gone.has(t)) { this.gone.add(t); const st = this.stats(); for (const c of this.humans) if (c.team === t) this.tell(c.id, 'out', c.place, st); }
-    if (this.humans.length && !this.humansOut && this.humans.every((c) => !this.inGame(c) || (!c.connected && this.t - c.discT > 15))) { this.humansOut = true; this.emit('allout', this.stats()); }
+    const ho = this.humans.length > 0 && this.humans.every((c) => !this.inGame(c) || (!c.connected && this.t - c.discT > 15)); if (ho !== !!this.humansOut) { this.humansOut = ho; if (ho) this.emit('allout', this.stats()); else this.emit('allin'); }
   }
   stats() { return this.humans.map((c) => [c.id, c.name, c.kills, Math.round(c.dmg), c.revs, Math.round((c.dead ? c.diedT : this.t)), c.dead || this.ended ? c.place : 0, c.team]); }
 
@@ -297,11 +297,11 @@ export class Sim {
     if (c.dead && m.t !== 'mark') return; const near = (x, z, r) => dist2(c.x, c.z, x, z) <= r;
     switch (m.t) {
       case 'jump': this.jump(c); break; case 'sh': this.humanShot(c, m); break; case 'hit': this.humanHit(c, m); break; case 'rl': this.startReload(c); break; case 'slot': this.setSlot(c, m.i | 0); if (c.act?.k === 'use') this.cancelAct(c); break;
-      case 'pick': { const q = this.items.get(m.i); if (q && near(q.x, q.z, 4.2) && Math.abs(q.y - c.y) < 3 && c.mode !== M.VEH) this.pick(c, q, m.s ?? -1); break; }
+      case 'pick': { const q = this.items.get(m.i); if (q && near(q.x, q.z, 4.2) && Math.abs(q.y - c.y) < 3 && c.mode !== M.VEH) this.pick(c, q, (m.s ?? -1) | 0); break; }
       case 'drop': this.drop(c, m); break; case 'use': this.startUse(c, m.id | 0); break; case 'cancel': this.cancelAct(c); break; case 'rev': this.startRevive(c, m.id | 0); break;
       case 'att': this.attach(c, m.id | 0, m.s | 0); break; case 'det': this.detach(c, m.s | 0, m.k); break; case 'swp': { const w = c.inv.w; [w[0], w[1]] = [w[1], w[0]]; if (c.slot < 2 && !w[c.slot]) c.slot = 1 - c.slot; this.cancelRel(c); c.invDirty = true; break; } case 'mva': this.moveAtt(c, m.s | 0, m.k, m.to | 0); break;
-      case 'door': { const d = this.W.doors[m.i]; if (d && near(d.x, d.z, 4) && !c.knocked) this.toggleDoor(m.i); break; } case 'enter': this.enterVeh(c, m.v | 0, m.s ?? -1); break; case 'exit': if (c.veh >= 0) this.exitVeh(c); break; case 'seat': if (c.veh >= 0) this.seatVeh(c, m.s | 0); break;
-      case 'crash': if (c.veh >= 0 && c.seat === 0) this.crash(this.veh[c.veh], clamp(+m.i || 0, 0, 60)); break; case 'vh': { const v = this.veh[m.id], w = ITEMS[m.w]; if (v && w && this.t - c.shotsT < 4) this.hurtVeh(v, (w.d || 10) * 0.9 * clamp(m.n | 0 || 1, 1, 9), c); break; }
+      case 'door': { const d = this.W.doors[m.i | 0]; if (d && near(d.x, d.z, 4) && !c.knocked) this.toggleDoor(m.i | 0); break; } case 'enter': this.enterVeh(c, m.v | 0, (m.s ?? -1) | 0); break; case 'exit': if (c.veh >= 0) this.exitVeh(c); break; case 'seat': if (c.veh >= 0) this.seatVeh(c, m.s | 0); break;
+      case 'crash': if (c.veh >= 0 && c.seat === 0) this.crash(this.veh[c.veh], clamp(+m.i || 0, 0, 60)); break; case 'vh': { const v = this.veh[m.id | 0], w = ITEMS[m.w | 0]; if (v && w && this.t - c.shotsT < 4) this.hurtVeh(v, (w.d || 10) * 0.9 * clamp(m.n | 0 || 1, 1, 9), c); break; }
       case 'thr': if (V3(m.p) && V3(m.v) && near(m.p[0], m.p[2], 6)) this.throwGren(c, m.k | 0, m.p, m.v, +m.f || 3); break; case 'mel': this.emit('mel', c.id); break; case 'fall': if (m.d > 0) this.damage(c, clamp(+m.d, 0, 400), null, 'fall', 3); break;
     }
   }

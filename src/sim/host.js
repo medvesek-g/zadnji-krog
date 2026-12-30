@@ -2,17 +2,17 @@
 import { Sim, M } from './sim.js';
 import { encodeSnap } from '../shared/proto.js';
 export const PROTO = 3;
-const clean = (s, n) => (typeof s === 'string' ? s : typeof s === 'number' ? String(s) : '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const clean = (s, n) => (typeof s === 'string' ? s : typeof s === 'number' ? String(s) : '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff<>]/g, '').trim().slice(0, n);
 const DEF = { mode: 'team', view: 'fpp', bots: 50, squad: 'mix', diff: 1, speed: 1, ff: false, resp: 'human' };
 export class Host {
   constructor(W, nav, send) { this.W = W; this.nav = nav; this.send = send; this.cl = new Map(); this.set = { ...DEF }; this.st = 'lobby'; this.sim = null; this.acc = 0; this.n = 0; this.owner = null; this.shots = []; this.paused = false; this.ended = 0; this.clk = 0; this.ck = 0; this.gs = new Map(); }
   connect(cid) { this.cl.set(cid, { cid, name: '', skin: 0, char: null, ok: false, spec: -1, g: -1, ping: 0, last: this.clk }); }
-  disconnect(cid) {
+  disconnect(cid, back) { // back: isti igralec se pravkar vrača z novo povezavo
     const p = this.cl.get(cid); if (!p) return; this.cl.delete(cid); if (p.tok && p.g >= 0) { if (this.gs.size > 40) this.gs.clear(); this.gs.set(p.tok, p.g); } const c = p.char; if (c) c.mark = null; if (c && this.sim) { const w = p.tok && [...this.cl.values()].find((q) => q.ok && !q.char && q.tok === p.tok); this.sim.disc(c); this.all({ t: 'mark', id: c.id, d: 1 }); if (w) { this.take(w, c); this.sendStart(w, true); } }
-    if (this.owner === cid) { this.owner = null; for (const q of this.cl.values()) if (q.ok) { this.owner = q.cid; break; } } if (p.ok) this.chat('', p.name + ' je zapustil/a igro'); this.paused = false; this.lobby(); if (!this.cl.size && this.st !== 'lobby') { this.st = 'lobby'; this.sim = null; }
+    if (this.owner === cid) { this.owner = null; for (const q of this.cl.values()) if (q.ok) { this.owner = q.cid; break; } } if (p.ok && !back) this.chat('', p.name + ' je zapustil/a igro'); this.paused = false; this.lobby(); if (!back && this.st !== 'lobby' && ![...this.cl.values()].some((q) => q.ok)) { this.st = 'lobby'; this.sim = null; }
   }
   alive(cid) { const p = this.cl.get(cid); if (p) p.last = this.clk; }
-  take(p, c) { p.char = c; c.connected = true; c.lastU = -1; c.epoch++; }
+  take(p, c) { p.char = c; c.connected = true; c.lastU = -1; c.epoch++; if (this.sim.humansOut && this.sim.inGame(c)) { this.sim.humansOut = false; this.sim.emit('allin'); } }
   watch() { // tihi igralci: povezava je padla brez obvestila
     for (const p of [...this.cl.values()]) if (p.cid !== 0 && this.clk - p.last > (p.ok ? 16 : 30)) { this.disconnect(p.cid); this.drop?.(p.cid); }
   }
@@ -29,9 +29,11 @@ export class Host {
   msg(cid, data) {
     const p = this.cl.get(cid); if (!p) return; p.last = this.clk; let m; try { m = typeof data === 'string' ? JSON.parse(data) : data; } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') {
-      if (m.v !== PROTO) { this.tx(p, { t: 'bad', s: 'Različici igre se ne ujemata. Uporabite isto datoteko.' }); return; } if (!p.ok && [...this.cl.values()].filter((q) => q.ok).length >= 8) { this.tx(p, { t: 'bad', s: 'Soba je polna (največ 8 igralcev).' }); return; }
-      p.ok = true; p.name = clean(m.name, 16) || 'Igralec'; p.skin = (m.skin | 0) % 24; p.tok = clean(m.tok, 40); if (p.g < 0 && p.tok && this.gs.has(p.tok)) { const g = this.gs.get(p.tok); if ([...this.cl.values()].filter((q) => q !== p && q.ok && q.g === g).length < 2) p.g = g; } let base = p.name, k = 2; while ([...this.cl.values()].some((q) => q !== p && q.ok && q.name === p.name)) p.name = base.slice(0, 13) + ' ' + k++; if (this.owner === null) this.owner = cid; if (this.cl.size > 1) this.paused = false; for (const q of [...this.cl.values()]) if (q !== p && p.tok && q.tok === p.tok && q.cid !== 0 && this.clk - q.last > 4) { this.disconnect(q.cid); this.drop?.(q.cid); } this.lobby(); this.chat('', p.name + ' se je pridružil/a');
-      if (this.st === 'play' && this.sim) { const c = this.sim.humans.find((q) => q.tok && q.tok === p.tok && !q.connected); if (c) this.take(p, c); this.sendStart(p, true); } return;
+      if (m.v !== PROTO) { this.tx(p, { t: 'bad', s: 'Različici igre se ne ujemata. Uporabite isto datoteko.' }); return; }
+      const tk = clean(m.tok, 40); let was = false; if (tk) for (const q of [...this.cl.values()]) if (q !== p && q.tok === tk && q.cid !== 0 && this.clk - q.last > 4) { was ||= q.cid === this.owner; this.disconnect(q.cid, true); this.drop?.(q.cid); } if (was) this.owner = cid; // stara povezava istega igralca
+      if (!p.ok && [...this.cl.values()].filter((q) => q.ok).length >= 8) { this.tx(p, { t: 'bad', s: 'Soba je polna (največ 8 igralcev).' }); return; }
+      p.ok = true; p.name = clean(m.name, 16) || 'Igralec'; p.skin = (m.skin | 0) % 24; p.tok = tk; if (p.g < 0 && p.tok && this.gs.has(p.tok)) { const g = this.gs.get(p.tok); if ([...this.cl.values()].filter((q) => q !== p && q.ok && q.g === g).length < 2) p.g = g; } let base = p.name, k = 2; while ([...this.cl.values()].some((q) => q !== p && q.ok && q.name === p.name)) p.name = base.slice(0, 13) + ' ' + k++; if (this.owner === null) this.owner = cid; if (this.cl.size > 1) this.paused = false; this.lobby(); this.chat('', p.name + ' se je pridružil/a');
+      if (this.st === 'play' && this.sim && !p.char) { const c = this.sim.humans.find((q) => q.tok && q.tok === p.tok && !q.connected); if (c) this.take(p, c); this.sendStart(p, true); } return;
     }
     if (!p.ok) return; const own = cid === this.owner;
     switch (m.t) {
