@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       izdaja: { description: 'Oznaka izdaje, na primer v1.0 (prazno: samo preizkus)', required: false, default: '' }
+      preizkus: { description: 'ne: preskoči preizkus na Windowsu', required: false, default: '' }
       del: { description: 'dva: samo preizkus dveh igralcev, brez pakiranja', required: false, default: '' }
 permissions:
   contents: write
@@ -25,6 +26,7 @@ jobs:
         run: npx electron-builder --win ${{ inputs.del == 'dva' && 'dir' || 'portable' }} --x64 --publish never
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - name: Preizkus na Windowsu
+        if: inputs.preizkus != 'ne'
         timeout-minutes: 13
         env: { DEL: '${{ inputs.del }}' }
         run: |
