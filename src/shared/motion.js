@@ -112,3 +112,11 @@ export function hitChar(c, ox, oy, oz, dx, dy, dz, max) {
   else { test(0, 0.145, ln, 1.62, 0.04, ln, 1.7, 0.05); test(1, 0.235, 0, 0.95, 0, ln * 0.75, 1.36, 0.02); test(2, 0.13, 0.12, 0.85, 0, 0.13, 0.1, 0); test(2, 0.13, -0.12, 0.85, 0, -0.13, 0.1, 0); }
   return part < 0 ? null : { t: best, part };
 }
+
+// Let: hitrosti naprej (vf), navzdol (vd) in vstran (vs) v m/s glede na tipke in pogled, podobno kot v PUBG.
+// Prosti pad: raven pogled z W nese najdlje, pogled navzdol pomeni strm in hiter padec. Padalo: W z ravnim pogledom najdlje jadra, S zavira, pogled navzdol hitro spušča.
+export function flight(chute, pitch, iz) {
+  const c = (v, a, b) => Math.max(a, Math.min(b, v));
+  if (!chute) { const d = c((-pitch - 0.12) / 1.23, 0, 1), w = iz > 0 ? 1 : iz < 0 ? 0.2 : 0.42; return { vf: w * 33 * (1 + 0.22 * Math.sin(Math.PI * Math.min(1, d * 1.7))) * (1 - 0.93 * d ** 2.2), vd: iz > 0 ? 36 + 30 * d ** 1.25 : iz < 0 ? 33 : 37 + 9 * d, vs: 12 }; }
+  const d = c((-pitch - 0.2) / 1.05, 0, 1); return iz > 0 ? { vf: 15.5 + 4.5 * Math.sin(Math.PI * Math.min(1, d * 1.35)) - 7 * d ** 2, vd: 6.4 + 11 * d, vs: 2.5 } : iz < 0 ? { vf: 3 - 1.5 * d, vd: 4.6 + 5.5 * d, vs: 2.5 } : { vf: 10 - 4 * d, vd: 6 + 6 * d, vs: 2.5 };
+}

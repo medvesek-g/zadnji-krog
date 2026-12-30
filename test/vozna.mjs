@@ -1,0 +1,6 @@
+// Ali se vsako vozilo lahko odpelje z začetnega mesta: node test/vozna.mjs [semena]
+import { buildWorld } from '../src/shared/world.js'; import { Nav } from '../src/sim/nav.js'; import { Sim } from '../src/sim/sim.js'; import { stepVehicle, newVehicle } from '../src/shared/vehicle.js';
+const W = buildWorld(), nav = new Nav(W); let bad = 0; const cnt = {};
+for (const seed of (process.argv[2] || '1,2,3,4').split(',').map(Number)) { const s = new Sim(W, nav, { seed, bots: 2, squad: 'mix', diff: 1, speed: 1 }); s.setup([]); W.vehs = s.veh;
+  for (const v of s.veh) { const go = (th) => { let mx = 0; for (const st of [0, 1, -1]) { const q = newVehicle(v.id, v.k, v.x, v.y, v.z, v.yaw); q.on = true; for (let i = 0; i < 90; i++) stepVehicle(W, q, { thr: th, steer: st, brake: 0, hand: 0 }, 1 / 30); mx = Math.max(mx, Math.hypot(q.x - v.x, q.z - v.z)); } return mx; }; const f = go(1), r = go(-1); const C = (cnt[v.k] ||= { n: 0, zataknjenih: 0, samoNazaj: 0 }); C.n++; if (f < 3 && r < 2.5) { C.zataknjenih++; bad++; if (bad < 12) console.log(seed, v.k, v.x.toFixed(1), v.z.toFixed(1), 'naprej', f.toFixed(1), 'nazaj', r.toFixed(1)); } else if (f < 3) C.samoNazaj++; } }
+console.log(JSON.stringify(cnt)); console.log(bad ? 'ZATAKNJENIH: ' + bad : 'VSE V REDU'); process.exit(bad ? 1 : 0);

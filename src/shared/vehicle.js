@@ -7,8 +7,9 @@ export const VTYPES = {
   buggy: { n: 'Bugi', hw: 0.9, hl: 1.7, h: 1.6, max: 28, acc: 12, steer: 0.6, grip: 12, hp: 1100, seats: [[-0.36, 0.28, 0.1], [0.36, 0.28, 0.1]], wb: 2.2, wr: 0.42, off: 0.92 },
   moto:  { n: 'Motor', hw: 0.42, hl: 1.05, h: 1.2, max: 34, acc: 14, steer: 0.6, grip: 13, hp: 800, seats: [[0, 0.27, 0.18], [0, 0.35, 0.72]], wb: 1.45, wr: 0.34, off: 0.8, bike: 1 },
   boat:  { n: 'Čoln', hw: 1.15, hl: 2.7, h: 1.3, max: 19, acc: 6, steer: 0.5, grip: 5, hp: 1400, seats: [[0.35, 0.35, 0.3], [-0.45, 0.35, 0.3], [-0.45, 0.35, 1.3], [0.45, 0.35, 1.3]], boat: 1 },
+  kolo:  { n: 'Kolo', hw: 0.3, hl: 0.85, h: 1.1, max: 10.5, acc: 5.2, steer: 0.62, grip: 9, hp: 320, seats: [[0, 0.38, 0.2]], wb: 1.06, wr: 0.34, off: 0.82, bike: 1, quiet: 1 },
 };
-export const VEYE = { jeep: [1.12, -0.06], sedan: [1.13, -0.08], buggy: [1.16, -0.08], moto: [1.1, -0.26], boat: [1.3, -0.08] }, WHEEL = [0.8, 0.42, 0.17]; // volan: višina in razdalja od sedeža, polmer
+export const VEYE = { jeep: [1.12, -0.06], sedan: [1.13, -0.08], buggy: [1.16, -0.08], moto: [1.1, -0.26], kolo: [1.18, -0.24], boat: [1.3, -0.08] }, WHEEL = [0.8, 0.42, 0.17]; // volan: višina in razdalja od sedeža, polmer
 export const VKEYS = Object.keys(VTYPES);
 export function newVehicle(id, k, x, y, z, yaw) { return { id, k, x, y, z, yaw, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, sp: 0, st: 0, air: false, hp: VTYPES[k].hp, seats: VTYPES[k].seats.map(() => -1), dead: 0, sunk: false, on: false }; }
 
@@ -28,10 +29,10 @@ export function stepVehicle(W, v, inp, dt) {
   }
   const road = W.roadDist(v.x, v.z) < 0.6 || W.surfaceHard?.(v.x, v.z), max = t.max * (road ? 1 : t.off);
   if (!v.air) {
-    if (thr > 0) fs += fs < 0 ? 22 * dt : thr * t.acc * Math.max(0, 1 - (fs / max) ** 2) * dt; else if (thr < 0) { if (fs > 0.5) fs -= 20 * dt; else fs = Math.max(-8, fs - 6 * dt); }
+    if (thr > 0) fs += fs < 0 ? 22 * dt : thr * t.acc * Math.max(0, 1 - (fs / max) ** 2) * dt; else if (thr < 0) { if (fs > 0.5) fs -= 20 * dt; else fs = Math.max(t.quiet ? -1.6 : -8, fs - (t.quiet ? 3 : 6) * dt); }
     if (!thr) fs *= Math.exp(-dt * 0.35); if (fs > max) fs -= (fs - max) * dt * 1.5; if (brake) { const d = 16 * dt; fs = Math.abs(fs) < d ? 0 : fs - Math.sign(fs) * d; }
     if (!thr && Math.abs(fs) < 0.35) fs = 0;
-    fs -= Math.sin(v.pitch) * 9 * dt * (Math.abs(fs) > 0.4 || thr ? 1 : 0); // klanec
+    fs -= Math.sin(v.pitch) * (t.quiet ? 5 : 9) * dt * (Math.abs(fs) > 0.4 || thr ? 1 : 0); // klanec
     ls *= Math.exp(-dt * (brake ? 2.2 : road ? 9 : 6.5));
     const ang = v.st * t.steer / (1 + Math.abs(fs) * 0.045); let yr = (fs / t.wb) * Math.tan(ang); const lim = t.grip / Math.max(2, Math.abs(fs)) * (brake ? 1.5 : 1); yr = clamp(yr, -lim, lim); v.yaw += yr * dt;
     // zadrži del hitrosti v stari smeri (drsenje)

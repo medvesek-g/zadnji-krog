@@ -9,9 +9,10 @@ import { VTYPES } from '../shared/vehicle.js';
 import { Nav, nodePos } from './nav.js';
 
 const DIFF = [ // reakcija, napaka(rad), vid, agresivnost, hitrost obračanja
-  { react: [0.9, 1.6], err: 0.03, view: 190, aggr: 0.35, turn: 4.5, burst: 0.7 }, { react: [0.5, 1.0], err: 0.0185, view: 260, aggr: 0.5, turn: 6.5, burst: 0.85 },
-  { react: [0.32, 0.65], err: 0.0125, view: 320, aggr: 0.6, turn: 9, burst: 1 }, { react: [0.2, 0.4], err: 0.0085, view: 380, aggr: 0.7, turn: 12, burst: 1 },
+  { react: [0.9, 1.6], err: 0.03, note: 2.1, fov: 0.85, ear: 0.7, mem: 4, view: 140, aggr: 0.35, turn: 4.5, burst: 0.7 }, { react: [0.5, 1.0], err: 0.0185, note: 1.35, fov: 1, ear: 0.85, mem: 6, view: 200, aggr: 0.5, turn: 6.5, burst: 0.85 },
+  { react: [0.32, 0.65], err: 0.0125, note: 0.85, fov: 1.1, ear: 1, mem: 8, view: 280, aggr: 0.6, turn: 9, burst: 1 }, { react: [0.2, 0.4], err: 0.0085, note: 0.5, fov: 1.2, ear: 1.15, mem: 9, view: 360, aggr: 0.7, turn: 12, burst: 1 },
 ];
+const clear = (v) => (v < 0.25 ? 1 : v > 1.1 ? 0 : (1.1 - v) / 0.85); // delež vidnega skozi listje
 const GUNV = { AR: 9, DMR: 8, SR: 7.5, LMG: 8.5, SMG: 7, SG: 5.5, P: 3 };
 const IDEAL = { AR: 55, DMR: 110, SR: 150, LMG: 60, SMG: 22, SG: 9, P: 16, M: 1 };
 const M = { GROUND: 0, PLANE: 1, FREE: 2, CHUTE: 3, SWIM: 4, VEH: 5, DEAD: 6 };
@@ -48,26 +49,34 @@ export class Bot {
     c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; const g2 = Math.max(W.terrain.h(c.x, c.z), W.col.support(c.x, c.z, 0.3, c.y + 1.5)); if (W.terrain.h(c.x, c.z) < -1.25 && c.y < -1) { c.mode = M.SWIM; c.water = true; c.ground = false; c.y = -1.2; } else if (c.y <= g2) { if (!W.col.free(c.x, c.z, 0.3, g2 + 0.5, g2 + 1.7)) { W.col.pushOut(c.x, c.z, 0.35, g2 + 0.5, g2 + 1.7); c.x = W.col._push.x; c.z = W.col._push.z; } c.y = g2; c.mode = M.GROUND; c.ground = true; c.vx *= 0.3; c.vz *= 0.3; c.vy = 0; this.landed = true; if (this.firstPl) this.goLoot(this.firstPl); }
   }
 
-  // --- zaznavanje
+  // --- zaznavanje: bot nasprotnika opazi postopoma. Hitrost je odvisna od razdalje, drže, gibanja, kota in listja vmes.
   perceive() {
-    const c = this.c, s = this.s, col = s.W.col, eyeY = c.y + EYE[c.stance]; if (c.knocked) return; const g = s.gun(c), zoom = g && c.ads ? IT.zoomOf(g) : 1, view = this.d.view * (zoom >= 4 ? 1.35 : 1); let best = null, bs = 1e9; const calm = s.calm(), busy = this.goal?.k === 'loot' || this.goal?.k === 'item' ? 0.6 : 1;
-    for (const e of s.chars) {
-      if (e.dead || e.team === c.team || e.mode === M.PLANE) continue; const d = dist2(e.x, e.z, c.x, c.z); if (d > view * busy) continue; if (calm && !e.human && this.target !== e && d > (g ? 9 : 2.5) && !(c.lastHit?.id === e.id && s.t - c.lastHit.t < 8)) continue; if (e.knocked && d > 60) continue; const air = e.mode === M.FREE || e.mode === M.CHUTE; if (air && d > 120) continue;
-      const ang = Math.abs(wrapPi(Math.atan2(-(e.x - c.x), -(e.z - c.z)) - c.yaw)), cur = this.target === e, sp = Math.hypot(e.vx, e.vz); const hear = d < (e.sprint || sp > 5 ? 22 : e.stance ? 5 : 12) || e.veh >= 0 && d < 90; if (ang > 1.05 && !hear && !cur) continue;
-      if (!cur && !hear) { let p = 1.25 - d / view; if (e.stance === 1) p *= 0.75; if (e.stance === 2) p *= 0.42; if (sp < 0.5) p *= 0.7; if (s.t - e.shotsT < 2) p += 0.45; if (d > 25 && this.r() > p * 0.75) continue; }
-      const hy = e.y + (e.knocked ? 0.4 : EYE[e.stance]); if (this.smoked(c.x, eyeY, c.z, e.x, hy, e.z)) continue; const see = col.los(c.x, eyeY, c.z, e.x, hy, e.z) || (d < 120 && col.los(c.x, eyeY, c.z, e.x, e.y + (e.stance === 2 ? 0.2 : 0.8), e.z)); if (!see) continue;
-      let sc = d + ang * 12; if (cur) sc -= 25; if (e.knocked) sc += 60; if (c.lastHit?.id === e.id && s.t - c.lastHit.t < 5) sc -= 40; if (air) sc += 40; if (sc < bs) { bs = sc; best = e; }
+    const c = this.c, s = this.s; const dt = Math.min(0.8, s.t - (this.pT ?? s.t - 0.25)); this.pT = s.t; if (c.knocked) return; const n = s.chars.length, aw = this.aw?.length === n ? this.aw : (this.aw = new Float32Array(n)); const g = s.gun(c), zoom = g && c.ads ? IT.zoomOf(g) : 1, view = this.d.view * (zoom >= 4 ? 1.35 : 1) * (this.goal?.k === 'loot' || this.goal?.k === 'item' ? 0.7 : 1), calm = s.calm(); let best = null, bs = 1e9, sus = null, sa = 0.4;
+    for (let i = 0; i < n; i++) {
+      const e = s.chars[i]; if (e === c || e.team === c.team) continue; const cur = this.target === e, d = dist2(e.x, e.z, c.x, c.z), hit = c.lastHit?.id === e.id && s.t - c.lastHit.t < 6; if (e.dead || e.mode === M.PLANE || d > view || (calm && !e.human && !cur && d > (g ? 9 : 2.5) && !hit)) { if (aw[i]) aw[i] = Math.max(0, aw[i] - dt * 0.2); continue; }
+      const ang = Math.abs(wrapPi(Math.atan2(-(e.x - c.x), -(e.z - c.z)) - c.yaw)), sp = Math.hypot(e.vx, e.vz), air = e.mode === M.FREE || e.mode === M.CHUTE; if (!air && !cur && !this.vis) this.hear(e, d, sp);
+      const k = (air && d > 120) || (e.knocked && d > 60) ? 0 : this.look3(e, d, ang, sp, cur, hit, calm); aw[i] = k ? Math.min(1.25, aw[i] + dt * k) : Math.max(0, aw[i] - dt * 0.2); if (!k) continue; if (aw[i] < 1 && !cur) { if (aw[i] > sa) { sa = aw[i]; sus = e; } continue; }
+      let sc = d + ang * 12; if (cur) sc -= 25; if (e.knocked) sc += 60; if (hit) sc -= 40; if (air) sc += 40; if (sc < bs) { bs = sc; best = e; }
     }
-    if (best) { if (this.target !== best) { if (!this.target || s.t - this.seen > 1.5 || dist2(this.target.x, this.target.z, c.x, c.z) > dist2(best.x, best.z, c.x, c.z) + 12) { this.target = best; this.acq = s.t; this.fireAt = s.t + this.r.range(...this.d.react) * (1 + dist2(best.x, best.z, c.x, c.z) / 300); this.aim.e = 3.2; } } if (this.target === best) { this.vis = true; this.seen = s.t; this.lx = best.x; this.ly = best.y; this.lz = best.z; for (const m of this.mates) if (!m.c.dead && !m.target && dist2(m.c.x, m.c.z, c.x, c.z) < 90) m.alert = { x: best.x, z: best.z, t: s.t }; } else this.vis = false; }
-    else { this.vis = false; if (this.target && (this.target.dead || s.t - this.seen > 9)) this.target = null; }
+    if (best) { if (this.target !== best) { if (!this.target || s.t - this.seen > 1.5 || dist2(this.target.x, this.target.z, c.x, c.z) > dist2(best.x, best.z, c.x, c.z) + 12) { this.target = best; this.acq = s.t; this.fireAt = s.t + this.r.range(...this.d.react) * (1 + dist2(best.x, best.z, c.x, c.z) / 300); this.aim.e = 3.2; } } if (this.target === best) { this.vis = true; this.seen = s.t; this.lx = best.x; this.ly = best.y; this.lz = best.z; for (const m of this.mates) if (!m.c.dead && !m.target && dist2(m.c.x, m.c.z, c.x, c.z) < 90) m.alert = this.guess(best, 0.08, 3); } else this.vis = false; }
+    else { this.vis = false; if (this.target && (this.target.dead || s.t - this.seen > this.d.mem)) this.target = null; if (sus && !this.target && !(this.alert && s.t - this.alert.t < 1.5)) this.alert = this.guess(sus, 0.06, 1); }
   }
+  // kako hitro (na sekundo) narašča pozornost; 0 = ga ne vidi
+  look3(e, d, ang, sp, cur, hit, calm) {
+    const c = this.c, s = this.s, col = s.W.col, D = this.d, fov = cur ? 1.9 : D.fov; if (ang > fov) return 0; const ey = c.y + EYE[c.stance], hy = e.y + (e.knocked ? 0.4 : EYE[e.stance]), by = e.y + (e.stance === 2 || e.knocked ? 0.2 : 0.8); if (this.smoked(c.x, ey, c.z, e.x, hy, e.z)) return 0;
+    let f = 0; if (col.los(c.x, ey, c.z, e.x, hy, e.z)) f = 0.65 * clear(s.fol.veil(c.x, ey, c.z, e.x, hy, e.z)); if (d < 150 && col.los(c.x, ey, c.z, e.x, by, e.z)) f = Math.max(f * 1.5, clear(s.fol.veil(c.x, ey, c.z, e.x, by, e.z))); if (f < 0.12) return 0;
+    let t = (0.16 + (d / 72) ** 1.6) * D.note * (e.stance === 2 ? (d > 25 ? 4 : 2) : e.stance === 1 ? 1.5 : 1) * (sp < 0.5 ? 1.5 : sp > 4 ? 0.7 : 1) * (1 + 0.9 * (ang / 0.6) ** 2); if (s.t - e.shotsT < 1.5) t *= 0.25; if (hit) t *= 0.35; if (e.veh >= 0) t *= 0.4; if (calm && e.human) t *= 1.4; return f / t;
+  }
+  // koraki in motorji: ve le približno, od kod
+  hear(e, d, sp) { const s = this.s, R = (e.veh >= 0 ? (sp > 2 && !VTYPES[s.veh[e.veh]?.k]?.quiet ? 85 : 0) : e.sprint || sp > 5.2 ? 20 : sp > 2 && !e.stance ? 11 : sp > 1.2 ? 4 : 0) * this.d.ear; if (d > R || s.t < (this.hearT || 0) || (this.alert && s.t - this.alert.t < 1.2)) return; this.hearT = s.t + 1.6; if (this.r() < 0.75) this.alert = this.guess(e, 0.22, 1.5); }
+  guess(e, k, m) { const c = this.c, w = dist2(e.x, e.z, c.x, c.z) * k + m; return { x: e.x + (this.r() - 0.5) * 2 * w, z: e.z + (this.r() - 0.5) * 2 * w, t: this.s.t }; }
   smoked(ax, ay, az, bx, by, bz) { for (const q of this.s.smokes) { if (this.s.t - q.t0 < 1.5) continue; const dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((q.x - ax) * dx + (q.y - ay) * dy + (q.z - az) * dz) / l2, 0, 1); if (Math.hypot(ax + dx * t - q.x, ay + dy * t - q.y, az + dz * t - q.z) < q.r * 0.85) return true; } return false; }
   onNoise(src, x, z, loud, line) {
     const c = this.c, d = dist2(x, z, c.x, c.z); if (d > loud || c.knocked) return; let near = false;
     if (line && d < 300) { const fx = -Math.sin(line.yaw), fz = -Math.cos(line.yaw), t = (c.x - x) * fx + (c.z - z) * fz; if (t > 0) { const lat = Math.abs((c.x - x) * -fz + (c.z - z) * fx); near = lat < 3.5; } }
-    if (near || (d < loud * 0.45 && this.r() < 0.4)) { const e = near ? 0.08 : 0.25; this.alert = { x: x + (this.r() - 0.5) * d * e, z: z + (this.r() - 0.5) * d * e, t: this.s.t, near }; if (near && this.c.act?.k === 'use' && this.r() < 0.5) this.s.cancelAct(c); }
+    if (near || (d < loud * 0.45 && this.r() < 0.4)) { const e = near ? 0.16 : 0.3; if (near && this.aw) this.aw[src.id] = Math.min(0.9, this.aw[src.id] + 0.2); this.alert = { x: x + (this.r() - 0.5) * d * e, z: z + (this.r() - 0.5) * d * e, t: this.s.t, near }; if (near && this.c.act?.k === 'use' && this.r() < 0.5) this.s.cancelAct(c); }
   }
-  onHurt(by, d) { const s = this.s, c = this.c; if (!by || by === c) return; this.alert = { x: by.x, z: by.z, t: s.t, near: true }; if (!this.target || (this.target !== by && !this.vis)) { this.target = by; this.seen = s.t - 0.5; this.lx = by.x; this.ly = by.y; this.lz = by.z; this.acq = s.t; this.fireAt = s.t + this.r.range(...this.d.react) * 0.8; this.aim.e = 3; } this.aim.e = Math.min(4, this.aim.e + 0.5); this.think = Math.min(this.think, 0.1); void d; }
+  onHurt(by, d) { const s = this.s, c = this.c; if (!by || by === c) return; const dd = dist2(by.x, by.z, c.x, c.z); this.alert = { ...this.guess(by, 0.12, 1), near: true }; if (this.aw) this.aw[by.id] = Math.min(1, this.aw[by.id] + 0.75 / this.d.note); if (dd < 30 && (!this.target || (this.target !== by && !this.vis))) { this.target = by; this.seen = s.t - 0.5; this.lx = by.x; this.ly = by.y; this.lz = by.z; this.acq = s.t; this.fireAt = s.t + this.r.range(...this.d.react) * 0.8; this.aim.e = 3; } this.aim.e = Math.min(4, this.aim.e + 0.5); this.think = Math.min(this.think, 0.1); void d; }
 
   // --- odločanje
   power() { const v = this.c.inv; let g = 0; for (let i = 0; i < 3; i++) if (v.w[i]) g = Math.max(g, (GUNV[ITEMS[v.w[i].id].cls] || 0) + (v.w[i].mag + IT.count(v, IT.AMMO_ID(v.w[i].id)) > 20 ? 1 : -3)); return g + (v.vest ? ITEMS[v.vest.id].lvl : 0) + (v.helm ? ITEMS[v.helm.id].lvl : 0); }
@@ -75,7 +84,7 @@ export class Bot {
   decide() {
     const s = this.s, c = this.c, now = s.t; if (c.knocked) return this.downed(); if (c.veh >= 0) return this.driving();
     const Z = s.zone, z = s.zoneNow(), n = Z.n || z, dN = dist2(c.x, c.z, n[0], n[1]), out = dist2(c.x, c.z, z[0], z[1]) > z[2] - 4, outN = dN > n[2] * 0.93, tgtD = this.target ? dist2(this.target.x, this.target.z, c.x, c.z) : 1e9;
-    const engaged = this.target && (this.vis || now - this.seen < 5);
+    const engaged = this.target && (this.vis || now - this.seen < Math.min(5, this.d.mem));
     if (!engaged) this.bestSlot(40);
     if (c.act) { if (engaged && this.vis && tgtD < 70 && c.act.k === 'use' && c.act.t1 - now > 1.2) s.cancelAct(c); else if (!(out && Z.i > 1)) return; }
     // boj
@@ -127,7 +136,7 @@ export class Bot {
       if (d < 4 || (d < 14 && !s.gun(e) && this.d.aggr > 0.6)) { this.plan({ k: 'fight', x: e.x, z: e.z }, true); return; } const it = this.nearItem(); if (it) { if (dist2(it.x, it.z, c.x, c.z) < 1.5) s.pick(c, it); else this.wp = [{ x: it.x, z: it.z, y: it.y, r: 1 }]; return; } if (!this.wp.length) { const a = Math.atan2(c.x - e.x, c.z - e.z) + this.r.range(-0.7, 0.7); this.plan({ k: 'fight', x: c.x + Math.sin(a) * 45, z: c.z + Math.cos(a) * 45 }); } return; }
     void slot; if (c.act && this.vis) s.cancelAct(c);
     // ranjen: v zavetje in zdravi
-    if (c.hp < 42 && d > 14 && now - this.coverT > 7 && this.heals()) { this.coverT = now; this.toCover(e.x, e.z); this.healT = now + 8; return; }
+    if (c.hp < 42 && d > 14 && now - this.coverT > 7 && this.heals()) { this.coverT = now; this.toCover(this.vis ? e.x : this.lx, this.vis ? e.z : this.lz); this.healT = now + 8; return; }
     if (now < this.healT && !this.vis && !this.wp.length && !c.act) { const h = this.heals(); if (h && c.hp < 72) { this.stop(); s.startUse(c, h); return; } this.healT = 0; }
     // bomba
     if (!this.vis && now - this.seen > 1.2 && now - this.seen < 7 && d > 10 && d < 38 && now > (this.nadeT || 0)) { this.nadeT = now + 9; const k = [ID.frag, ID.molo].find((q) => IT.count(c.inv, q)); if (k && this.r() < 0.55) { this.throwAt(k, this.lx, this.ly, this.lz); return; } }
@@ -218,7 +227,7 @@ export class Bot {
     if (g.mag <= 0) { if (!s.startReload(c)) this.bestSlot(d); return; } if (now < (c.eqT || 0) + 0.45) return; if (Math.abs(wrapPi(dy - c.yaw)) > 0.09 + 0.5 / d) return; if (d > (w.cls === 'SG' ? 38 : w.cls === 'P' || w.cls === 'SMG' ? 110 : 400)) return;
     if (now < c.fireT) return; if (this.burst <= 0) { const auto = w.auto; this.burst = auto ? (d < 15 ? 12 : d < 40 ? this.r.int(4, 8) : d < 90 ? this.r.int(2, 5) : this.r.int(1, 3)) : w.bolt ? 1 : this.r.int(2, 4); this.kick = 0; }
     // ne streljaj skozi zid ali soborca
-    if (now > (this.losT || 0)) { this.losT = now + 0.15; this.losOk = s.W.col.los(c.x, eye, c.z, e.x, e.y + (e.stance === 2 || e.knocked ? 0.3 : 1.2), e.z) || s.W.col.los(c.x, eye, c.z, e.x, e.y + (e.stance ? 0.9 : 1.6), e.z); } if (!this.losOk) return;
+    if (now > (this.losT || 0)) { this.losT = now + 0.15; this.losOk = s.W.col.los(c.x, eye, c.z, e.x, e.y + (e.stance === 2 || e.knocked ? 0.3 : 1.2), e.z) || s.W.col.los(c.x, eye, c.z, e.x, e.y + (e.stance ? 0.9 : 1.6), e.z); if (this.losOk && s.fol.veil(c.x, eye, c.z, e.x, e.y + (e.stance === 2 || e.knocked ? 0.3 : e.stance ? 0.9 : 1.4), e.z) > 1.1) this.losOk = false; } if (!this.losOk) return;
     const mv = Math.hypot(c.vx, c.vz) / 5, tm = Math.min(1.2, (Math.hypot(e.vx || 0, e.vz || 0) / 6)); let er = this.d.err * this.aim.e * (1 + mv * 0.8 + tm * 0.7) * (c.stance === 1 ? 0.85 : c.stance === 2 ? 0.7 : 1) * (inCar ? 2 : 1) * (1 + Math.max(0, 25 - d) * 0.035); er += (this.kick || 0) * 0.0016 * w.rv; const z = g.att.sight ? 0.88 : 1; er *= z; const G = () => (this.r() + this.r() + this.r() - 1.5) * 1.15; this.kick = (this.kick || 0) + 1; s.botShot(c, g, dy + G() * er, dp + G() * er * 0.8); c.fireT = now + (w.burst ? w.r : w.r * (w.auto ? 1 : w.bolt ? 1.1 : 2.2)) / this.d.burst; if (--this.burst <= 0 || (g.mag <= 0)) { c.fireT = now + (w.bolt ? w.r * 1.15 : this.r.range(0.25, 0.75)) + (d > 60 ? 0.2 : 0); if (g.mag <= 0) s.startReload(c); }
   }
 }
