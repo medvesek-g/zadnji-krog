@@ -1,0 +1,4 @@
+// Snopi svetlobe: node test/rays.mjs predpona vreme "x,z,yaw,pitch" ...
+import { boot, solo, put } from './play.mjs'; const [, , O, wx, ...L] = process.argv; const g = await boot({ w: 960, h: 540, q: process.env.Q || 'med', init: `window.__wx=${wx}` }), p = g.p; await solo(g, { bots: 1 }); let i = 0;
+for (const l of L) { const [x, z, y, pi] = l.split(',').map(Number); await put(p, x, z); await p.waitForTimeout(700); await p.evaluate(([y, pi]) => { const G = window.__app.game; G.c.yaw = y; G.c.pitch = pi; document.querySelector('.clk')?.remove(); }, [y, pi]); await p.waitForTimeout(1300); for (const k of process.env.AB ? [1, 0] : [1]) { await p.evaluate((k) => { const v = window.__app.view; v.r0 ??= v.rayK; v.rayK = k ? v.r0 : 0; }, k); await p.waitForTimeout(500); await p.screenshot({ path: `${O}${i}${k ? '' : 'brez'}.png` }); } i++; }
+console.log(await g.errs(), g.log.filter((l) => !/ReadPixels/.test(l)).slice(0, 4)); await g.b.close(); process.exit(0);
