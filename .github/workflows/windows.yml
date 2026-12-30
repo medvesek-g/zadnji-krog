@@ -1,9 +1,9 @@
 name: Program za Windows
-# Sestavi Zadnji-krog.exe, ga na pravem Windowsu zažene in preizkusi; ob oznaki v* ga objavi pod Releases.
+# Sestavi Zadnji-krog.exe, ga na pravem Windowsu zažene in preizkusi; če je podana oznaka izdaje, ga objavi pod Releases.
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*', 'preizkus*']
+    inputs:
+      izdaja: { description: 'Oznaka izdaje, na primer v1.0 (prazno: samo preizkus)', required: false, default: '' }
 permissions:
   contents: write
 jobs:
@@ -40,7 +40,7 @@ jobs:
         if: always()
         with: { name: preizkus, path: 'slike/*.png', if-no-files-found: ignore, retention-days: 7 }
       - name: Izdaja
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: inputs.izdaja != ''
         shell: bash
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" izdaja/Zadnji-krog.exe izdaja/zadnji-krog-brskalnik.zip izdaja/PREBERI.txt --title "Zadnji krog ${GITHUB_REF_NAME#v}" --notes-file paket/IZDAJA.md
+        env: { GH_TOKEN: '${{ github.token }}', V: '${{ inputs.izdaja }}' }
+        run: gh release create "$V" --target "$GITHUB_SHA" izdaja/Zadnji-krog.exe izdaja/zadnji-krog-brskalnik.zip izdaja/PREBERI.txt --title "Zadnji krog ${V#v}" --notes-file paket/IZDAJA.md
