@@ -2,6 +2,7 @@
 import { clamp, dist2, wrapPi } from '../shared/rng.js';
 import { PLACES, SEA } from '../shared/mapdef.js';
 import * as IT from '../shared/items.js';
+import * as BAL from '../shared/ballistics.js';
 import { ITEMS, ID } from '../shared/items.js';
 import { EYE, SPEED, stepChar, tryVault, fallDamage } from '../shared/motion.js';
 import { VTYPES } from '../shared/vehicle.js';
@@ -207,7 +208,7 @@ export class Bot {
   }
   aimFire(dt, inCar) {
     const s = this.s, c = this.c, e = this.target, g = s.gun(c), now = s.t, d = Math.max(0.5, dist2(e.x, e.z, c.x, c.z)); const w = g ? ITEMS[g.id] : null, eye = c.y + EYE[c.stance] - (inCar ? 0.5 : 0);
-    let tx, ty, tz; if (this.vis) { const t = w && w.v ? d / w.v : 0, lead = 0.85; tx = e.x + (e.vx || 0) * t * lead; tz = e.z + (e.vz || 0) * t * lead; const hy = e.knocked ? 0.35 : e.veh >= 0 ? 0.8 : e.stance === 2 ? 0.25 : e.stance === 1 ? 0.75 : 1.18; ty = e.y + hy + 0.5 * 9.8 * t * t + (e.mode >= 2 && e.mode <= 3 ? (e.vy || -6) * t : 0); } else { tx = this.lx; ty = this.ly + 1.2; tz = this.lz; }
+    let tx, ty, tz; if (this.vis) { const t = w && w.v ? BAL.flightTime(w, d) : 0, lead = 0.85; tx = e.x + (e.vx || 0) * t * lead; tz = e.z + (e.vz || 0) * t * lead; const hy = e.knocked ? 0.35 : e.veh >= 0 ? 0.8 : e.stance === 2 ? 0.25 : e.stance === 1 ? 0.75 : 1.18; ty = e.y + hy + (t ? BAL.dropAt(w, d) : 0) + (e.mode >= 2 && e.mode <= 3 ? (e.vy || -6) * t : 0); } else { tx = this.lx; ty = this.ly + 1.2; tz = this.lz; }
     const dy = Math.atan2(-(tx - c.x), -(tz - c.z)), dp = Math.atan2(ty - eye, Math.hypot(tx - c.x, tz - c.z)), T = this.d.turn * dt; const ey = wrapPi(dy - c.yaw); c.yaw += clamp(ey, -T * Math.max(0.25, Math.min(1, Math.abs(ey) * 2)), T * Math.max(0.25, Math.min(1, Math.abs(ey) * 2))); c.pitch += clamp(dp - c.pitch, -T, T);
     this.aim.e = Math.max(1, this.aim.e - dt * (this.vis ? 1.9 : 0)); c.ads = d > 18 && !!g; if (!this.vis || !g || c.rel || now < this.fireAt || c.act) { if (!g && d < 1.9 && Math.abs(e.y - c.y) < 1.5 && now > (this.meleeT || 0)) { const m = c.inv.w[3] ? ITEMS[c.inv.w[3].id] : ITEMS[ID.fist]; this.meleeT = now + m.r * 1.5; s.emit('mel', c.id); if (this.r() < 0.75) s.damage(e, m.d, c, m.id, this.r() < 0.2 ? 0 : 1); } return; }
     if (g.mag <= 0) { if (!s.startReload(c)) this.bestSlot(d); return; } if (now < (c.eqT || 0) + 0.45) return; if (Math.abs(wrapPi(dy - c.yaw)) > 0.09 + 0.5 / d) return; if (d > (w.cls === 'SG' ? 38 : w.cls === 'P' || w.cls === 'SMG' ? 110 : 400)) return;

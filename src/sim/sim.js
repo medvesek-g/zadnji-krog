@@ -2,6 +2,7 @@
 import { rng, clamp, dist2, wrapPi } from '../shared/rng.js';
 import { PLACES, SEA } from '../shared/mapdef.js';
 import * as IT from '../shared/items.js';
+import * as BAL from '../shared/ballistics.js';
 import { ITEMS, ID } from '../shared/items.js';
 import { EYE, HEIGHT, PR, hitChar, stepChar, fallDamage } from '../shared/motion.js';
 import { VTYPES, newVehicle, stepVehicle, seatPos, rayVehicle } from '../shared/vehicle.js';
@@ -17,6 +18,7 @@ export const ZONES = [ // čakanje, krčenje, polmer, škoda/s
 const PACE = [1, 0.68, 0.52, 0.4, 0.3, 0.21, 0.13, 0.05];
 const NAMES = 'Jaka Luka Matic Žan Nejc Rok Tilen Gašper Anže Blaž Miha Urban Klemen Domen Jure Matej Primož Gregor Sašo Boštjan Vid Lovro Tjaš Aljaž Maja Nika Eva Sara Tina Petra Katja Manca Neža Lara Ajda Špela Urška Tjaša Zala Pia Zoki Fuzbal Kekec Bedanec Brincelj Kosobrin Pehta Mojca Martin Krpan Erazem Brdavs Medo Volk Ris Gams Sokol Orel Jazbec Kuna'.split(' ');
 
+const V3 = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
 export class Sim {
   constructor(W, nav, opts) {
     this.W = W; this.nav = nav; this.o = { bots: 50, squad: 'mix', diff: 1, speed: 1, ...opts }; this.seed = opts.seed >>> 0; this.r = rng(this.seed ^ 0x5bd1e995);
@@ -83,7 +85,7 @@ export class Sim {
     if (this.phase === 'plane') { const p = this.planePos(); if (p.done) { for (const c of this.chars) if (c.mode === M.PLANE) this.jump(c); this.phase = 'play'; } }
     this.tickZone();
     for (const b of this.bots) { const c = b.c; if (c.dead) continue; if (c.mode === M.PLANE) { const p = this.planePos(); c.x = p.x; c.y = p.y; c.z = p.z; } b.update(dt); }
-    for (const c of this.humans) if (!c.dead) { if (c.mode === M.PLANE) { const p = this.planePos(); c.x = p.x; c.y = p.y; c.z = p.z; } if (!c.connected && this.t - c.discT > 120) this.kill(c, null, 'disc'); }
+    for (const c of this.humans) if (!c.dead) { if (c.mode === M.PLANE) { const p = this.planePos(); c.x = p.x; c.y = p.y; c.z = p.z; } if (!c.connected) { if (c.mode === M.FREE || c.mode === M.CHUTE) { c.mode = M.CHUTE; c.y -= 7 * dt; const g = Math.max(this.W.col.groundAt(c.x, c.z, 0.3, c.y + 1.5), SEA - 1.1); if (c.y <= g) { c.y = g; c.mode = g < SEA - 0.8 ? M.SWIM : M.GROUND; } } if (this.t - c.discT > 120) this.kill(c, null, 'disc'); } }
     this.tickVehicles(dt);
     for (const c of this.chars) if (!c.dead) this.tickChar(c, dt);
     this.tickBullets(dt); this.tickGrens(dt); this.tickSpecial(dt);
@@ -104,7 +106,8 @@ export class Sim {
     }
     if (c.rel && this.t >= c.rel.t1) this.finishReload(c);
   }
-  cancelAct(c) { if (!c.act) return; if (c.act.k === 'rev') { const q = this.chars[c.act.id]; if (q) q.reviver = 0; } c.act = null; this.tell(c.id, 'act', null); }
+  disc(c) { c.connected = false; c.discT = this.t; c.rel = null; c.fireFlag = 0; if (c.act) this.cancelAct(c); if (c.veh >= 0) this.exitVeh(c); }
+  cancelAct(c) { if (!c.act) return; if (c.act.k === 'rev') { const q = this.chars[c.act.id]; if (q) { q.reviver = 0; if (q.human) this.tell(q.id, 'berev', 0); } } c.act = null; this.tell(c.id, 'act', null); }
   finishAct(c) {
     const a = c.act; c.act = null; this.tell(c.id, 'act', null, 1);
     if (a.k === 'rev') { const q = this.chars[a.id]; if (q && q.knocked && !q.dead) { q.knocked = false; q.hp = 12; q.reviver = 0; q.stance = 1; c.revs++; this.emit('rev', q.id, c.id); if (q.human) this.tell(q.id, 'up'); } return; }
@@ -118,8 +121,9 @@ export class Sim {
   }
   startRevive(c, id) { const q = this.chars[id]; if (!q || !q.knocked || q.dead || q.team !== c.team || c.knocked || c.dead || c.act || q.reviver || dist2(q.x, q.z, c.x, c.z) > 2.6) return false; q.reviver = 1; c.act = { k: 'rev', id, t0: this.t, t1: this.t + 7 }; this.tell(c.id, 'act', 'rev', 7, id); this.tell(q.id, 'berev', 7, c.id); return true; }
   gun(c) { return c.slot < 3 ? c.inv.w[c.slot] : null; }
-  startReload(c) { const g = this.gun(c); if (!g || c.rel || c.knocked || c.dead) return false; const cap = IT.magSize(g), a = IT.AMMO_ID(g.id); if (g.mag >= cap || !IT.count(c.inv, a)) return false; if (c.act) this.cancelAct(c); const t = IT.reloadTime(g) * (ITEMS[g.id].bolt && g.mag > 0 ? 0.75 : 1); c.rel = { t1: this.t + t, slot: c.slot, g }; this.tell(c.id, 'rel', t); return true; }
-  finishReload(c) { const r = c.rel; c.rel = null; if (c.inv.w[r.slot] !== r.g || c.slot !== r.slot) return; const n = IT.take(c.inv, IT.AMMO_ID(r.g.id), IT.magSize(r.g) - r.g.mag); r.g.mag += n; c.invDirty = true; this.tell(c.id, 'reld'); }
+  startReload(c) { const g = this.gun(c); if (!g || c.rel || c.knocked || c.dead) return false; const cap = IT.magSize(g), a = IT.AMMO_ID(g.id); if (g.mag >= cap || !IT.count(c.inv, a)) return false; if (c.act) this.cancelAct(c); const w = ITEMS[g.id], one = w.one && !(w.clip && g.mag === 0), t = one ? w.one + 0.35 : IT.reloadTime(g) * (w.bolt && g.mag > 0 ? 0.75 : 1); c.rel = { t1: this.t + t, slot: c.slot, g, one }; this.tell(c.id, 'rel', t); return true; }
+  cancelRel(c) { if (!c.rel) return; c.rel = null; this.tell(c.id, 'reld'); }
+  finishReload(c) { const r = c.rel; c.rel = null; if (c.inv.w[r.slot] !== r.g || c.slot !== r.slot) return; const n = IT.take(c.inv, IT.AMMO_ID(r.g.id), r.one ? 1 : IT.magSize(r.g) - r.g.mag); r.g.mag += n; c.invDirty = true; if (r.one && n && r.g.mag < IT.magSize(r.g) && IT.count(c.inv, IT.AMMO_ID(r.g.id))) { const t = ITEMS[r.g.id].one; c.rel = { ...r, t1: this.t + t }; this.tell(c.id, 'rel', t, 1); return; } this.tell(c.id, 'reld'); }
   setSlot(c, s) { if (c.knocked || s < 0 || s > 4 || (s < 3 && !c.inv.w[s])) return; if (c.slot !== s) { c.slot = s; c.rel = null; c.eqT = this.t; } }
 
   // --- pobiranje; vrne true ob uspehu
@@ -128,7 +132,7 @@ export class Sim {
     if (i.cat === 'weapon') {
       let s; if (i.slot === 'm') s = 3; else if (i.slot === 's') s = 2; else { s = !v.w[0] ? 0 : !v.w[1] ? 1 : slot === 0 || slot === 1 ? slot : c.slot < 2 ? c.slot : 0; }
       const old = v.w[s]; if (!this.removeItem(q)) return false; if (old && old.id !== ID.fist) { this.dropGun(c, old); } v.w[s] = i.slot === 'm' ? { id: q.id, mag: 0, att: {}, mode: 0 } : IT.newGun(q.id, q.g?.mag || 0, q.g?.att || {});
-      if (c.slot === 3 && i.slot !== 'm') this.setSlot(c, s); c.rel = null; c.invDirty = true;
+      if (c.slot === 3 && i.slot !== 'm') this.setSlot(c, s); if (c.rel && v.w[c.rel.slot] !== c.rel.g) this.cancelRel(c); c.invDirty = true;
       if (i.slot !== 'm') for (const k in v.bag) if (ITEMS[k].cat === 'att') { const a = +k, sl = ITEMS[a].slot; if (!v.w[s].att[sl] && IT.canAttach(q.id, a)) { IT.take(v, a, 1); v.w[s].att[sl] = a; } }
       return true;
     }
@@ -144,7 +148,7 @@ export class Sim {
   dropGun(c, g) { const p = this.dropPos(c); this.spawnItem(g.id, 1, p[0], p[1], p[2], { g: { mag: g.mag, att: { ...g.att } } }); }
   drop(c, m) {
     const v = c.inv, p = this.dropPos(c); if (c.dead) return;
-    if (m.k === 'w') { const g = v.w[m.s]; if (!g) return; v.w[m.s] = null; this.dropGun(c, g); if (c.slot === m.s) { c.rel = null; const n = [0, 1, 2, 3].find((s) => v.w[s]); c.slot = n ?? 3; } }
+    if (m.k === 'w') { const g = v.w[m.s]; if (!g) return; v.w[m.s] = null; this.dropGun(c, g); if (c.slot === m.s) { this.cancelRel(c); const n = [0, 1, 2, 3].find((s) => v.w[s]); c.slot = n ?? 3; } }
     else if (m.k === 'helm' || m.k === 'vest') { const a = v[m.k]; if (!a) return; v[m.k] = null; this.spawnItem(a.id, 1, p[0], p[1], p[2], { dur: a.dur }); this.trim(c); }
     else if (m.k === 'pack') { if (!v.pack) return; const o = v.pack; v.pack = 0; this.spawnItem(o, 1, p[0], p[1], p[2]); this.trim(c); }
     else if (m.k === 'bag') { const n = IT.take(v, m.id, Math.max(1, Math.min(999, m.n | 0))); if (n) this.spawnItem(+m.id, n, p[0], p[1], p[2]); }
@@ -152,6 +156,11 @@ export class Sim {
   }
   trim(c) { const v = c.inv; let g = 200; while (IT.freeWt(v) < 0 && g-- > 0) { const k = Object.keys(v.bag).sort((a, b) => ITEMS[b].wt * v.bag[b] - ITEMS[a].wt * v.bag[a])[0]; if (!k) break; const i = ITEMS[k], over = -IT.freeWt(v), n = IT.take(v, k, Math.max(1, Math.ceil(over / i.wt))), p = this.dropPos(c); this.spawnItem(+k, n, p[0], p[1], p[2]); } }
   attach(c, id, s) { const v = c.inv, g = v.w[s]; if (!g || !IT.count(v, id) || !IT.canAttach(g.id, id)) return; const k = ITEMS[id].slot, old = g.att[k]; IT.take(v, id, 1); g.att[k] = id; if (old) v.bag[old] = (v.bag[old] || 0) + 1; if (k === 'mag') g.mag = Math.min(g.mag, IT.magSize(g)); c.invDirty = true; }
+  moveAtt(c, s, k, to) { // dodatek neposredno z orožja na orožje (tudi pri polni torbi)
+    const a = c.inv.w[s], b = c.inv.w[to]; if (!a || !b || a === b || !a.att[k]) return; const id = a.att[k]; if (!IT.canAttach(b.id, id)) { this.tell(c.id, 'msg', 'Ta dodatek ne gre na to orožje'); return; }
+    const o = b.att[k]; if (o && IT.canAttach(a.id, o)) { a.att[k] = o; b.att[k] = id; } else { b.att[k] = id; delete a.att[k]; if (o) { if (IT.fits(c.inv, o, 1)) c.inv.bag[o] = (c.inv.bag[o] || 0) + 1; else { const p = this.dropPos(c); this.spawnItem(o, 1, p[0], p[1], p[2]); } } }
+    for (const g of [a, b]) { const m = IT.magSize(g); if (g.mag > m) { const am = IT.AMMO_ID(g.id); c.inv.bag[am] = (c.inv.bag[am] || 0) + g.mag - m; g.mag = m; } } this.trim(c); c.invDirty = true;
+  }
   detach(c, s, k) { const v = c.inv, g = v.w[s]; if (!g || !g.att[k]) return; const a = g.att[k]; delete g.att[k]; const m = IT.magSize(g); if (g.mag > m) { const am = IT.AMMO_ID(g.id); v.bag[am] = (v.bag[am] || 0) + g.mag - m; g.mag = m; } if (IT.fits(v, a, 1)) v.bag[a] = (v.bag[a] || 0) + 1; else { const p = this.dropPos(c); this.spawnItem(a, 1, p[0], p[1], p[2]); } this.trim(c); c.invDirty = true; }
 
   // --- vrata
@@ -161,8 +170,8 @@ export class Sim {
   jump(c) { if (c.mode !== M.PLANE) return; const p = this.planePos(); const bx = clamp(p.x, -1180, 1180), bz = clamp(p.z, -1180, 1180); c.mode = M.FREE; c.x = bx; c.z = bz; c.y = p.y; c.vx = this.plane.dx * 25; c.vz = this.plane.dz * 25; c.vy = -8; c.epoch++; this.tell(c.id, 'pos', c.epoch, c.x, c.y, c.z, M.FREE, c.vx, c.vy, c.vz); }
 
   // --- škoda. part: 0 glava,1 trup,2 okončine,3 brez oklepa
-  damage(t, amt, by, wid, part, ex = {}) {
-    if (t.dead || amt <= 0 || t.mode === M.PLANE) return 0; if (by && by !== t && by.team === t.team && !ex.self) { if (!(by.team === 0 && this.o.ff)) return 0; }
+  damage(t, amt, by, wid, part) {
+    if (t.dead || amt <= 0 || t.mode === M.PLANE) return 0; if (by && by !== t && by.team === t.team) { if (!(by.team === 0 && this.o.ff)) return 0; }
     let d = amt; const v = t.inv; const ar = part === 0 ? v.helm : part === 1 ? v.vest : null;
     if (ar) { const i = ITEMS[ar.id]; d *= 1 - i.red; ar.dur -= amt; if (ar.dur <= 0) { if (part === 0) v.helm = null; else v.vest = null; this.trim(t); } t.invDirty = true; }
     if (t.human && by && !by.human) d *= [0.55, 0.8, 1, 1.15][this.o.diff] ?? 1;
@@ -172,9 +181,9 @@ export class Sim {
     if (t.human) this.tell(t.id, 'hurt', Math.round(d * 10) / 10, by ? by.x : t.x, by ? by.z : t.z, typeof w === 'string' ? w : 0);
     if (t.bot) t.bot.onHurt(by, d);
     if (t.hp <= 0) {
-      const alive = this.chars.some((q) => q !== t && q.team === t.team && !q.dead && !q.knocked);
-      if (!t.knocked && alive && w !== 'disc') { t.knocked = true; t.knockN++; t.hp = 100; t.by = by && by !== t ? by.id : -1; t.byW = w; t.act && this.cancelAct(t); t.rel = null; t.stance = 1; if (t.veh >= 0) this.exitVeh(t); if (by && by !== t) by.knocks = (by.knocks || 0) + 1; this.emit('knock', t.id, by ? by.id : -1, w, part === 0 ? 1 : 0, by ? Math.round(dist2(by.x, by.z, t.x, t.z)) : 0); if (by?.human) this.tell(by.id, 'hitm', Math.round(d), part, 2); }
-      else { if (by?.human) this.tell(by.id, 'hitm', Math.round(d), part, 3); const credit = t.knocked && t.by >= 0 ? this.chars[t.by] : by; this.kill(t, credit && credit !== t ? credit : by, w, part); }
+      const alive = this.chars.some((q) => q !== t && q.team === t.team && !q.dead && !q.knocked && (!q.human || q.connected));
+      if (!t.knocked && alive && w !== 'disc') { t.knocked = true; t.knockN++; t.hp = 100; t.by = by && by !== t ? by.id : -1; t.byW = w; t.act && this.cancelAct(t); t.rel = null; t.stance = 1; if (t.veh >= 0) this.exitVeh(t); if (by && by !== t) by.knocks = (by.knocks || 0) + 1; this.emit('knock', t.id, by ? by.id : -1, w, part === 0 ? 1 : 0, by ? Math.round(dist2(by.x, by.z, t.x, t.z)) : 0); if (by?.human && by !== t) this.tell(by.id, 'hitm', Math.round(d), part, 2); }
+      else { if (by?.human && by !== t) this.tell(by.id, 'hitm', Math.round(d), part, 3); const credit = t.knocked && t.by >= 0 ? this.chars[t.by] : by; this.kill(t, credit && credit !== t ? credit : by, w, part); }
     } else if (by?.human && by !== t) this.tell(by.id, 'hitm', Math.round(d), part, 1);
     return d;
   }
@@ -193,7 +202,7 @@ export class Sim {
 
   // --- streljanje
   partMul(w, part) { return part === 0 ? w.hs : part === 1 ? w.bs : w.ls; }
-  bulletDmg(w, part, dist) { const f = w.cls === 'SG' ? clamp(1 - w.falloff * Math.max(0, dist - 10) / 45, 0.1, 1) : Math.max(1 - w.falloff, 1 - w.falloff * dist / 420); return w.d * this.partMul(w, part) * f; }
+  bulletDmg(w, part, dist) { return w.d * this.partMul(w, part) * BAL.falloff(w, dist); }
   noise(c, x, z, loud, dirYaw, dirPitch, hitline) { for (const b of this.bots) if (!b.c.dead && b.c.team !== c.team && b.c.mode !== M.PLANE) b.onNoise(c, x, z, loud, hitline ? { yaw: dirYaw, pitch: dirPitch } : null); }
   shotNoise(c, g, yaw, pitch) { const w = ITEMS[g.id], q = g.att.muzzle && ITEMS[g.att.muzzle].quiet; this.noise(c, c.x, c.z, q ? 70 : w.cls === 'SR' || w.cls === 'LMG' ? 380 : w.cls === 'SMG' || w.cls === 'P' ? 230 : 320, yaw, pitch, true); this.shots.push([c.id, g.id, yaw, pitch, q ? 1 : 0]); c.shotsT = this.t; }
   botShot(c, g, yaw, pitch) {
@@ -202,13 +211,13 @@ export class Sim {
   }
   tickBullets(dt) {
     const B = this.bullets, W = this.W; for (let i = B.length - 1; i >= 0; i--) {
-      const b = B[i], sp = Math.hypot(b.vx, b.vy, b.vz), L = sp * dt, dx = b.vx / sp, dy = b.vy / sp, dz = b.vz / sp; let max = L, hit = null, part = 0, vh = null; const h = W.col.ray(b.x, b.y, b.z, dx, dy, dz, L); if (h) max = h.t;
+      const b = B[i]; BAL.preBullet(b, dt); const sp = Math.hypot(b.vx, b.vy, b.vz), L = sp * dt, dx = b.vx / sp, dy = b.vy / sp, dz = b.vz / sp; let max = L, hit = null, part = 0, vh = null; const h = W.col.ray(b.x, b.y, b.z, dx, dy, dz, L); if (h) max = h.t;
       for (const v of this.veh) { if (v.dead || Math.abs(v.x - b.x) > L + 4 || Math.abs(v.z - b.z) > L + 4 || this.chars[b.o]?.veh === v.id) continue; const t = rayVehicle(v, b.x, b.y, b.z, dx, dy, dz, max); if (t >= 0 && t < max) { max = t; vh = v; } }
       const me = this.chars[b.o]; for (const c of this.chars) { if (c.dead || c === me || c.team === me.team || c.mode === M.PLANE) continue; if (Math.abs(c.x - b.x) > L + 3 || Math.abs(c.z - b.z) > L + 3) continue; c.sit = c.veh >= 0; const q = hitChar(c, b.x, b.y, b.z, dx, dy, dz, max); if (q && q.t < max + 0.001) { max = q.t; hit = c; part = q.part; vh = null; } }
       if (hit) { this.damage(hit, this.bulletDmg(ITEMS[b.w], part, b.d + max), me, b.w, part); B.splice(i, 1); continue; }
       if (vh) { this.hurtVeh(vh, ITEMS[b.w].d * 0.9, me); B.splice(i, 1); continue; }
       if (h || b.d > 700) { B.splice(i, 1); continue; }
-      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= 9.8 * dt; b.d += L; if (b.y < -3) B.splice(i, 1);
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; BAL.postBullet(b, dt, L, ITEMS[b.w]); b.d += L; if (b.y < -3) B.splice(i, 1);
     }
   }
   humanHit(c, m) { // odjemalec poroča zadetek svoje krogle
@@ -239,10 +248,10 @@ export class Sim {
   throwGren(c, id, p, vel, fuse) { const i = ITEMS[id]; if (!i || i.cat !== 'throw' || !IT.take(c.inv, id, 1)) return false; c.invDirty = true; const g = { id: (this.gid = (this.gid || 0) + 1), k: id, x: p[0], y: p[1], z: p[2], vx: vel[0], vy: vel[1], vz: vel[2], f: clamp(fuse, 0.05, 9), o: c.id, acc: 0 }; this.grens.push(g); this.emit('gr', g.id, id, g.x, g.y, g.z, g.vx, g.vy, g.vz, g.f, c.id); if (c.act) this.cancelAct(c); return true; }
   tickGrens(dt) {
     for (let i = this.grens.length - 1; i >= 0; i--) { const g = this.grens[i]; g.f -= dt; const hit = stepGrenade(this.W, g, dt); if (g.f <= 0 || (g.k === ID.molo && hit)) { this.grens.splice(i, 1); const by = this.chars[g.o]; this.emit('boom', g.id, g.k, +g.x.toFixed(2), +g.y.toFixed(2), +g.z.toFixed(2)); if (g.k === ID.frag) this.explode(g.x, g.y + 0.3, g.z, 9, 145, by, ID.frag); else if (g.k === ID.smoke) this.smokes.push({ x: g.x, y: g.y + 1, z: g.z, r: 5, t: this.t + 26, t0: this.t }); else this.fires.push({ x: g.x, y: g.y, z: g.z, r: 3.6, t: this.t + 9, o: g.o, a: 0 }); if (by) this.noise(by, g.x, g.z, 220); } }
-    this.smokes = this.smokes.filter((s) => s.t > this.t); for (let i = this.fires.length - 1; i >= 0; i--) { const f = this.fires[i]; if (f.t < this.t) { this.fires.splice(i, 1); continue; } f.a += dt; if (f.a >= 0.5) { f.a = 0; for (const c of this.chars) if (!c.dead && c.veh < 0 && dist2(c.x, c.z, f.x, f.z) < f.r && Math.abs(c.y - f.y) < 1.8) this.damage(c, 8.5, this.chars[f.o], ID.molo, 3, { self: 1 }); } }
+    this.smokes = this.smokes.filter((s) => s.t > this.t); for (let i = this.fires.length - 1; i >= 0; i--) { const f = this.fires[i]; if (f.t < this.t) { this.fires.splice(i, 1); continue; } f.a += dt; if (f.a >= 0.5) { f.a = 0; for (const c of this.chars) if (!c.dead && c.veh < 0 && dist2(c.x, c.z, f.x, f.z) < f.r && Math.abs(c.y - f.y) < 1.8) this.damage(c, 8.5, this.chars[f.o], ID.molo, 3); } }
   }
   explode(x, y, z, r, dmg, by, wid) {
-    for (const c of this.chars) { if (c.dead || c.mode === M.PLANE) continue; const d = Math.hypot(c.x - x, c.y + 0.9 - y, c.z - z); if (d > r) continue; const cov = this.W.col.los(x, y + 0.2, z, c.x, c.y + (c.stance === 2 ? 0.3 : 1.1), c.z) ? 1 : 0.12; const k = 1 - d / r; this.damage(c, dmg * Math.min(1, k * 1.55) * cov, by, wid, 1, { self: 1 }); }
+    for (const c of this.chars) { if (c.dead || c.mode === M.PLANE) continue; const d = Math.hypot(c.x - x, c.y + 0.9 - y, c.z - z); if (d > r) continue; const cov = this.W.col.los(x, y + 0.2, z, c.x, c.y + (c.stance === 2 ? 0.3 : 1.1), c.z) ? 1 : 0.12; const k = 1 - d / r; this.damage(c, dmg * Math.min(1, k * 1.55) * cov, by, wid, 1); }
     for (const v of this.veh) if (!v.dead) { const d = Math.hypot(v.x - x, v.y + 0.7 - y, v.z - z); if (d < r && d > 0.01) this.hurtVeh(v, 900 * (1 - d / r), by); }
   }
   tickSpecial() {
@@ -261,8 +270,8 @@ export class Sim {
 
   // --- sporočila igralcev
   update(c, m) { // {s,e,p:[x,y,z],r:[yaw,pitch],f,sl,v}
-    if (c.dead || m.e !== c.epoch || m.s <= c.lastU) return; const p = m.p; if (!p || !p.every(Number.isFinite) || !m.r.every(Number.isFinite)) return; c.lastU = m.s; const f = m.f | 0; c.yaw = m.r[0]; c.pitch = clamp(m.r[1], -1.55, 1.55); c.stance = f & 3; c.ads = !!(f & 4); c.sprint = !!(f & 8); c.lean = ((f >> 4) & 3) - 1; c.inAir = !!(f & 64); c.fireFlag = f & 128;
-    if (c.mode === M.VEH) { const v = this.veh[c.veh]; if (v && c.seat === 0 && m.v && m.v.every(Number.isFinite) && !v.dead) { [v.x, v.y, v.z, v.yaw, v.pitch, v.roll, v.vx, v.vz, v.st] = m.v; v.sp = v.vx * -Math.sin(v.yaw) + v.vz * -Math.cos(v.yaw); v.sunk = !VTYPES[v.k].boat && this.W.terrain.h(v.x, v.z) < SEA - 0.9 && v.y < SEA - 0.5; } return; }
+    if (c.dead || m.e !== c.epoch || !(m.s > c.lastU)) return; const p = m.p; if (!Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite) || !Array.isArray(m.r) || m.r.length !== 2 || !m.r.every(Number.isFinite)) return; c.lastU = m.s; const f = m.f | 0; c.yaw = m.r[0]; c.pitch = clamp(m.r[1], -1.55, 1.55); c.stance = f & 3; c.ads = !!(f & 4); c.sprint = !!(f & 8); c.lean = ((f >> 4) & 3) - 1; c.inAir = !!(f & 64); c.fireFlag = f & 128;
+    if (c.mode === M.VEH) { const v = this.veh[c.veh]; if (v && c.seat === 0 && Array.isArray(m.v) && m.v.length === 9 && m.v.every(Number.isFinite) && !v.dead) { [v.x, v.y, v.z, v.yaw, v.pitch, v.roll, v.vx, v.vz, v.st] = m.v; v.sp = v.vx * -Math.sin(v.yaw) + v.vz * -Math.cos(v.yaw); v.sunk = !VTYPES[v.k].boat && this.W.terrain.h(v.x, v.z) < SEA - 0.9 && v.y < SEA - 0.5; } return; }
     if (c.mode === M.PLANE) return; const md = (f >> 8) & 7; if (md === M.GROUND || md === M.SWIM || md === M.FREE || md === M.CHUTE) c.mode = md; c.vx = (p[0] - c.x) * 12; c.vz = (p[2] - c.z) * 12; const sp = Math.hypot(c.vx, c.vz); if (sp > 12 && md === 0) { c.vx *= 12 / sp; c.vz *= 12 / sp; } c.dist += Math.min(5, dist2(p[0], p[2], c.x, c.z)); c.x = clamp(p[0], -1200, 1200); c.y = p[1]; c.z = clamp(p[2], -1200, 1200); c.water = c.mode === M.SWIM;
   }
   msg(c, m) {
@@ -271,10 +280,10 @@ export class Sim {
       case 'jump': this.jump(c); break; case 'sh': this.humanShot(c, m); break; case 'hit': this.humanHit(c, m); break; case 'rl': this.startReload(c); break; case 'slot': this.setSlot(c, m.i | 0); if (c.act?.k === 'use') this.cancelAct(c); break;
       case 'pick': { const q = this.items.get(m.i); if (q && near(q.x, q.z, 4.2) && Math.abs(q.y - c.y) < 3 && c.mode !== M.VEH) this.pick(c, q, m.s ?? -1); break; }
       case 'drop': this.drop(c, m); break; case 'use': this.startUse(c, m.id | 0); break; case 'cancel': this.cancelAct(c); break; case 'rev': this.startRevive(c, m.id | 0); break;
-      case 'att': this.attach(c, m.id | 0, m.s | 0); break; case 'det': this.detach(c, m.s | 0, m.k); break; case 'swp': { const w = c.inv.w; [w[0], w[1]] = [w[1], w[0]]; if (c.slot < 2 && !w[c.slot]) c.slot = 1 - c.slot; c.rel = null; c.invDirty = true; break; }
+      case 'att': this.attach(c, m.id | 0, m.s | 0); break; case 'det': this.detach(c, m.s | 0, m.k); break; case 'swp': { const w = c.inv.w; [w[0], w[1]] = [w[1], w[0]]; if (c.slot < 2 && !w[c.slot]) c.slot = 1 - c.slot; this.cancelRel(c); c.invDirty = true; break; } case 'mva': this.moveAtt(c, m.s | 0, m.k, m.to | 0); break;
       case 'door': { const d = this.W.doors[m.i]; if (d && near(d.x, d.z, 4) && !c.knocked) this.toggleDoor(m.i); break; } case 'enter': this.enterVeh(c, m.v | 0, m.s ?? -1); break; case 'exit': if (c.veh >= 0) this.exitVeh(c); break; case 'seat': if (c.veh >= 0) this.seatVeh(c, m.s | 0); break;
       case 'crash': if (c.veh >= 0 && c.seat === 0) this.crash(this.veh[c.veh], clamp(+m.i || 0, 0, 60)); break; case 'vh': { const v = this.veh[m.id], w = ITEMS[m.w]; if (v && w && this.t - c.shotsT < 4) this.hurtVeh(v, (w.d || 10) * 0.9 * clamp(m.n | 0 || 1, 1, 9), c); break; }
-      case 'thr': if (m.p?.every(Number.isFinite) && m.v?.every(Number.isFinite) && near(m.p[0], m.p[2], 6)) this.throwGren(c, m.k | 0, m.p, m.v, +m.f || 3); break; case 'mel': this.emit('mel', c.id); break; case 'fall': if (m.d > 0) this.damage(c, clamp(+m.d, 0, 400), null, 'fall', 3); break;
+      case 'thr': if (V3(m.p) && V3(m.v) && near(m.p[0], m.p[2], 6)) this.throwGren(c, m.k | 0, m.p, m.v, +m.f || 3); break; case 'mel': this.emit('mel', c.id); break; case 'fall': if (m.d > 0) this.damage(c, clamp(+m.d, 0, 400), null, 'fall', 3); break;
     }
   }
 }
