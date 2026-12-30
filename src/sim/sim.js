@@ -145,7 +145,7 @@ export class Sim {
   pick(c, q, slot = -1) {
     if (!this.items.has(q.i) || c.dead || c.knocked) return false; const i = ITEMS[q.id], v = c.inv; const y = c.y + 0.1;
     if (i.cat === 'weapon') {
-      let s; if (i.slot === 'm') s = 3; else if (i.slot === 's') s = 2; else { s = !v.w[0] ? 0 : !v.w[1] ? 1 : slot === 0 || slot === 1 ? slot : c.slot < 2 ? c.slot : 0; }
+      let s; if (i.slot === 'm') s = 3; else if (i.slot === 's') s = 2; else { s = (slot === 0 || slot === 1) && !v.w[slot] ? slot : !v.w[0] ? 0 : !v.w[1] ? 1 : slot === 0 || slot === 1 ? slot : c.slot < 2 ? c.slot : 0; }
       const old = v.w[s]; if (!this.removeItem(q)) return false; if (old && old.id !== ID.fist) { this.dropGun(c, old); } v.w[s] = i.slot === 'm' ? { id: q.id, mag: 0, att: {}, mode: 0 } : IT.newGun(q.id, q.g?.mag || 0, q.g?.att || {});
       if (c.slot === 3 && i.slot !== 'm') this.setSlot(c, s); if (c.rel && v.w[c.rel.slot] !== c.rel.g) this.cancelRel(c); c.invDirty = true;
       if (i.slot !== 'm') for (const k in v.bag) if (ITEMS[k].cat === 'att') { const a = +k, sl = ITEMS[a].slot; if (!v.w[s].att[sl] && IT.canAttach(q.id, a)) { IT.take(v, a, 1); v.w[s].att[sl] = a; } }

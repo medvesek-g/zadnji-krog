@@ -29,3 +29,8 @@
 - **Polnejši svet** (želja uporabnika): `src/shared/fill.js` z lastnim naključnim nizom, približno 3400 predmetov in 30 novih njiv; prefabi (kozolec, toplar, čebelnjak, kapelica, tractor, otok ...) na koncu `prefabs.js`. Cvetlice v senčilniku trave. V sobah zavese, radiatorji, TV, table, barvne stene (`decorate`). Trikotnikov je le 1 do 10 % več.
 - **Windows**: preizkus strežnika z dvema igralcema na pravem Windowsu je uspel (`del=dva`, tek 52792639830). `ZK_LOG` zapiše časovni dnevnik zagona strežnika.
 - V teku: zadnji pregled treh preizkuševalcev (`/home/user/qa/{a,b,c}`), nato produkcijska gradnja, posodobitev strani, exe in izdaja.
+
+## 17:40 UTC
+- **Zadnji pregled pred izdajo** je končan: trije preizkuševalci (gibi in svet, boj in vmesnik, večigralstvo) in celotna regresija. Popravljeno: potopljeno vozilo ne eksplodira, izstop ne gre čez ograjo, ozke reže med živimi mejami, ponovna povezava istega igralca, strožje preverjanje sporočil, miška po smrti z odprtim nahrbtnikom, HUD pod rezultati, orožje na izbrano režo.
+- Novi testi: `test/vozila.mjs` (potop, povoženje, trk, eksplozija), `test/dostop.mjs` (ali boti pridejo do vsake stavbe).
+- Preizkus na Windowsu z exe in strežnikom je v celoti uspel (tek 52801486822). Izdaja: delovni tok `windows.yml` z `izdaja=v1.0`.

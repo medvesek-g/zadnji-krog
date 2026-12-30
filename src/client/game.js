@@ -103,7 +103,7 @@ export class Game {
   }
   sfxAt(id, n, max = 60) { const s = id === this.me ? null : this.C[id]?.s; if (s) this.au.play(n, { x: s.x, y: s.y + 1, z: s.z, vol: 0.8, max, ref: 3 }); }
   explode(x, y, z, r) { this.fx.boom(x, y, z, r); const p = this.cam.position, d = hyp(x - p.x, y - p.y, z - p.z); this.au.play('expl', { x, y, z, vol: 1.3 * r, max: 1200, ref: 26, roll: 0.55, air: 160, sos: 1 }); if (d < 22) this.au.play('boom', { x, y, z, vol: 1, max: 60, ref: 8 }); this.fx.shake = Math.min(1.6, this.fx.shake + Math.max(0, 1.5 - d / 26)); }
-  die(by, w, head, dist) { this.dead = true; this.deadT = performance.now(); this.adsOff(); this.veh = -1; this.driving = null; this.act = this.rel = null; this.throwH = this.cook = 0; this.arc.visible = false; this.killer = { by, w, head, dist }; this.hud.died(this); setTimeout(() => { if (this.on && this.dead && this.spec < 0) this.setSpec(this.nextSpec(1, by)); }, 2600); }
+  die(by, w, head, dist) { this.dead = true; this.deadT = performance.now(); this.adsOff(); this.veh = -1; this.driving = null; this.act = this.rel = null; this.throwH = this.cook = 0; this.arc.visible = false; this.killer = { by, w, head, dist }; const was = this.hud.open; this.hud.died(this); if (was) this.app.lock(); setTimeout(() => { if (this.on && this.dead && this.spec < 0) this.setSpec(this.nextSpec(1, by)); }, 2600); }
   // vrnitev v igro: koliko zožanj je še odprta (0 = zaprta ali izklopljena)
   respLeft() { const o = this.info.opts; return this.me >= 0 && (o.resp === 'human' || o.resp === 'all') && !this.ended ? Math.max(0, o.respEnd - this.zone.i) : 0; }
   back(id, alive) {
