@@ -16,3 +16,10 @@
 - Roke pred očmi (tek, polnjenje, pest, ponev, bomba, zdravila), notranjost vozil, vrtljiv volan, oči po vozilih (`VEYE`, `WHEEL` v `vehicle.js`).
 - Novi preizkusi: `test/najdbe2.mjs`, `test/pogled.mjs`, `test/fpp.mjs [vozila|geste]`.
 - Ostane: zadnji krog testiranja prve osebe, produkcija, posodobitev artefakta, exe in izdaja na GitHubu.
+
+## 15:45 UTC
+- **Orožje v prvi osebi**: podrobni modeli vseh 21 orožij (`fpguns.js`, `kit.js`), manj roke, fokus na orožju, tudi med merjenjem (želja uporabnika). Isti modeli v sličicah nahrbtnika, v meniju in pri igralcih do 9 m.
+- **Grafika, dodatni korak**: fotografske teksture CC0 (`assets/tex.bin`, `tools/teksture.py`, izvorne slike niso v repozitoriju), nov senčilnik terena, skale s stranske projekcije, dvojne sončne sence (daleč in blizu), polkna, police, žlebovi, talne letvice, ometani stropi, razbitine iz pravih modelov, ostre robne črte cest, mehkejši robovi listja (alphaToCoverage), popravljene proge v senčenju kotov (SSAO).
+- `node test/foto.mjs <predpona> <kakovost> <vreme 0..3> "x,z,smer,naklon[,višina][,kot]" ...` naredi slike sveta v 2 do 3 s.
+- Plavanje s plaže popravljeno. Preizkus na Windowsu (`test/win.mjs`, delovni tok `windows.yml`): exe in igra sam v redu, del z dvema oknoma je treba potrditi.
+- Dogovor z uporabnikom: po grafiki pregled, kaj vse se da v igri početi, in predlogi za dodatke; **exe čisto na koncu**.

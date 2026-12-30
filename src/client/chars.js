@@ -1,5 +1,5 @@
 // Liki: skeletne mreže z lastno kinematiko (vzorčenje posnetkov, mešanje, IK rok na orožju)
-import * as THREE from 'three'; import { FpRig } from './fpguns.js';
+import * as THREE from 'three'; import { FpRig, fpGun } from './fpguns.js'; import { fpMat } from './kit.js'; let DM = null; const NOGEO = new THREE.BufferGeometry();
 import PACKB from '../../assets/char.bin';
 import { clamp, wrapPi } from '../shared/rng.js';
 import { ITEMS, ID } from '../shared/items.js';
@@ -66,13 +66,17 @@ export class CharView {
     const h = !on; this.head.visible = h; if (this.hair) this.hair.visible = h && !this.gh; if (this.beard) this.beard.visible = h; this.helm.visible = h && this.gh > 0; this.pack.visible = h && this.gp > 0; this.vest.visible = h && this.gv > 0; if (this.fpp !== on) { this.fpp = on; this.mat.userData.u.uFp.value = on ? 1 : 0; this.mat.side = on ? THREE.DoubleSide : THREE.FrontSide; this.mat.needsUpdate = true; }
   }
   setGear(h, v, p) { if (this.gh !== h) { this.gh = h; this.helm.visible = h > 0; if (h) this.helm.geometry = hg[h] || (hg[h] = helmetGeo(h)); if (this.hair) this.hair.visible = !h; } if (this.gv !== v) { this.gv = v; this.vest.visible = v > 0; if (v) this.mat.userData.u.uVe.value.set(VEST[v]); } if (this.gp !== p) { this.gp = p; this.pack.visible = p > 0; if (p) this.pack.geometry = pg[p] || (pg[p] = packGeo(p)); } }
+  detail(on) { // podroben model orožja od blizu
+    const k = on && this.gunM && !this.melee ? this.gk : ''; if (k === (this.dk || '')) return; this.dk = k; if (this.dg) { this.dg.clear(); this.gun.remove(this.dg); this.dg = null; } if (this.gunM) this.gun.geometry = this.gunM.geo; if (!k) return; const r = fpGun(this.gid, this.gatt); if (!r) return; DM ||= fpMat(null); if (DM.envMap !== this.sm.envMap) { DM.envMap = this.sm.envMap; DM.needsUpdate = true; }
+    this.dg = new THREE.Group(); for (const q of Object.values(r.parts)) { const m = new THREE.Mesh(q, DM); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.dg.add(m); } this.gun.geometry = NOGEO; this.gun.add(this.dg); this.gun.matrixWorldNeedsUpdate = true;
+  }
   setGun(id, att, key) { const k = id + ':' + key; if (this.gk === k) return; this.gk = k; this.gid = id; this.gatt = att; const w = ITEMS[id]; if (!w || w.cat !== 'weapon' || id === ID.fist || !id) { this.gunM = null; this.gun.visible = false; this.melee = id === ID.fist; return; } this.gunM = gunModel(id, att); this.gun.geometry = this.gunM.geo; this.gun.visible = true; this.wslot = w.slot; this.melee = w.slot === 'm'; this.st.low = 1; }
   play(name, dur, set = 'up') { this.one = { n: name, t: 0, d: dur || P.clips[name].d, set }; }
   setLod(l) { if (l === this.lod) return; this.lod = l; for (const m of [this.body, this.head, this.hair, this.beard, this.vest]) if (m) m.geometry = P.geo[m.userData.k][l]; const s = l < 2; this.body.castShadow = s; this.head.castShadow = this.vest.castShadow = this.pack.castShadow = this.helm.castShadow = s; if (this.hair) this.hair.castShadow = false; if (this.beard) this.beard.castShadow = false; }
   dispose() { this.rig?.dispose(); this.scene.remove(this.g); this.mat.dispose(); this.sk.dispose(); if (this.chute) { this.g.remove(this.chute); this.chute.geometry.dispose(); } }
   // s: {x,y,z,yaw,pitch,stance,mode,vx,vz,vy,air,lean,ads,rel,relT,heal,knocked,revv,dead,vault,seat,vk,sprint,shot}
   update(s, dt, lod = 0) {
-    const S = this.st, p = this.pose, B = P.bi; this.setLod(lod); this.g.position.set(s.x, s.y, s.z); const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw); let vf = -(s.vx * sy + s.vz * cy), vr = s.vx * cy - s.vz * sy; const spd = Math.hypot(vf, vr); S.spd = ease(S.spd, spd, 12, dt);
+    const S = this.st, p = this.pose, B = P.bi; this.setLod(lod); this.detail(lod < 1 && !s.fpp && (this.near ?? 1)); this.g.position.set(s.x, s.y, s.z); const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw); let vf = -(s.vx * sy + s.vz * cy), vr = s.vx * cy - s.vz * sy; const spd = Math.hypot(vf, vr); S.spd = ease(S.spd, spd, 12, dt);
     if (spd > 0.25) { let d = Math.atan2(-vr, vf); this.rev = Math.abs(d) > 1.95; if (this.rev) d = wrapPi(d + Math.PI); S.dir = S.dir + wrapPi(d - S.dir) * (1 - Math.exp(-10 * dt)); } else S.dir = ease(S.dir, 0, 6, dt); const on = (v) => (v ? 1 : 0); const kn = s.knocked && !s.dead;
     S.cr = ease(S.cr, on(s.stance === 1 && !kn), 9, dt); S.pr = ease(S.pr, on(s.stance === 2 || kn), 7, dt); S.kn = ease(S.kn, on(kn), 6, dt); S.air = ease(S.air, on(s.air && s.mode === 0 && !s.vault), 9, dt); S.swim = ease(S.swim, on(s.mode === M.SWIM), 6, dt); S.sit = s.mode === M.VEH ? 1 : 0; S.ff = ease(S.ff, on(s.mode === M.FREE), 4, dt); S.ch = ease(S.ch, on(s.mode === M.CHUTE), 5, dt); S.lean = ease(S.lean, s.lean || 0, 10, dt); S.vault = ease(S.vault || 0, on(s.vault), 14, dt); this.recoil = Math.max(0, this.recoil - dt * 9);
     const armed = !!this.gunM && !this.melee, shoot = s.shot; const up = armed && (s.ads || (shoot && !s.fpp)) && !s.heal && !kn; S.aim = ease(S.aim, on(up), up ? 16 : 7, dt); S.spr = ease(S.spr, on(spd > 5.3 && !up && !s.stance), 8, dt); S.ads = ease(S.ads || 0, on(s.ads && armed), 14, dt);
