@@ -75,8 +75,10 @@ for (const q of POOLS.ammo) q.rar = { a556: 10, a762: 9, a9: 5, a45: 6, a12: 4, 
 const pickW = (r, list, tier) => { let s = 0; const w = list.map((q) => { let k = q.rar; if (tier >= 2 && (q.lvl >= 2 || ['SR', 'DMR', 'AR', 'LMG'].includes(q.cls) || ['x4', 'x6', 'x8', 'comp', 'supp', 'grip', 'xmag', 'medkit'].includes(q.key))) k *= tier === 3 ? 2.2 : 1.45; if (tier === 3 && (q.lvl === 1 || q.cls === 'P' || q.slot === 'm')) k *= 0.4; s += k; return k; }); let t = r() * s; for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return list[i]; } return list[list.length - 1]; };
 
 // Deterministično: enako pri vseh glede na seme tekme. Vrne [{i, id, n, x, y, z}]
-export function genLoot(spots, r) {
-  const out = []; const put = (s, id, n, ox = 0, oz = 0) => out.push({ i: out.length, id, n, x: s[0] + ox, y: s[1], z: s[2] + oz });
+export function genLoot(spots, r, col) {
+  // strelivo poleg orožja: zasuči odmik, če bi predmet obtičal v zidu ali omari ali visel čez rob
+  const free = (s, x, z) => { const l = Math.hypot(x, z); return !col.ray(s[0], s[1] + 0.18, s[2], x / l, 0, z / l, l + 0.16, false, false) && Math.abs(col.support(s[0] + x, s[2] + z, 0.05, s[1] + 0.3) - s[1]) < 0.12; };
+  const out = []; const put = (s, id, n, ox = 0, oz = 0) => { if ((ox || oz) && col) { let q = 0; for (; q < 4 && !free(s, ox, oz); q++) [ox, oz] = [oz, -ox]; if (q === 4) { ox *= 0.35; oz *= 0.35; } } out.push({ i: out.length, id, n, x: s[0] + ox, y: s[1], z: s[2] + oz }); };
   for (const s of spots) {
     const tier = s[3]; if (r() > (tier === 3 ? 0.62 : tier === 2 ? 0.47 : 0.52)) continue; const k = r();
     if (k < 0.33) { const w = pickW(r, POOLS.weapon, tier); put(s, w.id, 1); if (w.ammo) { const a = I[ID[w.ammo]]; put(s, a.id, a.box, 0.42, 0.1); if (r() < 0.7) put(s, a.id, a.box, 0.3, 0.42); } }

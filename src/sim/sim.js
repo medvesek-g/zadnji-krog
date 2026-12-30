@@ -25,7 +25,7 @@ export class Sim {
     this.t = 0; this.tickN = 0; this.phase = 'plane'; this.chars = []; this.bots = []; this.shots = []; this.bullets = []; this.grens = []; this.smokes = []; this.fires = []; this.out = []; this.priv = new Map(); this.ended = false;
     W.col.doorOpen.fill(0); this.doorLog = {};
     // loot
-    this.items = new Map(); this.cells = new Map(); for (const q of IT.genLoot(W.loot, rng(this.seed))) this._addItem(q); this.nextItem = 20000; this.removed = []; this.added = new Map(); this.boxes = [];
+    this.items = new Map(); this.cells = new Map(); for (const q of IT.genLoot(W.loot, rng(this.seed), W.col)) this._addItem(q); this.nextItem = 20000; this.removed = []; this.added = new Map(); this.boxes = [];
     // vozila
     this.veh = []; const vr = rng(this.seed + 77); const spots = W.vehicles.slice(); for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(vr() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; } W.vehs = this.veh;
     let cars = 0; for (const s of spots) { if (this.veh.length >= 60) break; if (s.k === 'car') { if (cars >= 48) continue; cars++; } const k = s.k === 'boat' ? 'boat' : vr.pick(['jeep', 'jeep', 'sedan', 'sedan', 'buggy', 'buggy', 'moto']); this.veh.push(newVehicle(this.veh.length, k, s.x, s.k === 'boat' ? 0 : W.terrain.h(s.x, s.z), s.z, s.yaw)); }
