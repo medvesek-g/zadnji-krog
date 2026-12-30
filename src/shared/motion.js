@@ -31,7 +31,7 @@ export function stepChar(W, c, wx, wz, jump, dt) {
         const n = T.normal(x, z), l = Math.hypot(n.x, n.z) || 1, ux = -n.x / l, uz = -n.z / l, up = (x - ox) * ux + (z - oz) * uz; x = ox + (x - ox) - ux * up * 1.05; z = oz + (z - oz) - uz * up * 1.05; const t2 = T.h(x, z); if (t2 - c.y > 0.4) { x = ox; z = oz; } } }
       const g2 = Math.max(T.h(x, z), col.support(x, z, 0.2, c.y + STEP));
       if (g2 > c.y + 0.05) { const ce = col.ceiling(x, z, 0.2, g2 + 0.3, g2 + h); if (ce < g2 + h - 0.02) { x = ox; z = oz; c.x = x; c.z = z; continue; } }
-      void g; if (g2 >= c.y - 0.55) c.y = g2; else if (T.h(x, z) < SEA - 1.25 && c.y < SEA + 0.3) { c.water = true; c.ground = false; } else { c.ground = false; if (c.vy > 0) c.vy = 0; c.vy = Math.min(c.vy, 0); }
+      void g; if (g2 < SWIM_Y - 0.03 && c.y < SWIM_Y + 0.6) { c.water = true; c.ground = false; } else if (g2 >= c.y - 0.55) c.y = g2; else if (T.h(x, z) < SEA - 1.25 && c.y < SEA + 0.3) { c.water = true; c.ground = false; } else { c.ground = false; if (c.vy > 0) c.vy = 0; c.vy = Math.min(c.vy, 0); }
     }
     c.x = x; c.z = z;
   }
