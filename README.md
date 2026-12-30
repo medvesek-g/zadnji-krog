@@ -2,7 +2,7 @@
 
 Battle royale za 1 do 4 (največ 8) prijatelje proti 50 botom. Slovenski otok s Bežigradom, Dobrovo, pristaniščem, letališčem, gradom in drugimi kraji. Skočiš iz letala, poiščeš opremo in ostaneš v krogu, ki se krči.
 
-**Igra je v razvoju.** Ko bo končana, bo program za Windows pod [Releases](../../releases).
+**Prenos:** program za Windows (`Zadnji-krog.exe`) in različica za brskalnik sta pod [Releases](../../releases). Navodila so v datoteki `PREBERI.txt`.
 
 ## Igranje
 
