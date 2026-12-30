@@ -218,6 +218,7 @@ export function buildWorld() {
   { const q = rng(MAP_SEED + 9); for (const r of T.roads) for (let i = 14; i < r.pts.length - 14; i += q.int(16, 34)) { const [x, z] = r.pts[i], n = r.pts[i + 1], dx = n[0] - x, dz = n[1] - z, l = Math.hypot(dx, dz) || 1, s = q.chance(0.5) ? 1 : -1, o = r.w / 2 + q.range(1.6, 5), px = x - (dz / l) * o * s, pz = z + (dx / l) * o * s; if (T.h(px, pz) < 1.5 || riverDist(px, pz) < 34) continue; add(q.pick(['wreck', 'barrier', 'sandbag', 'crates', 'logs', 'rubble', 'sign', 'hay', 'wreck', 'truckw']), q.int(0, 5), px, pz, Math.atan2(dx, dz) + q.range(-0.4, 0.4) + PI / 2); } }
 
   // ---- poravnaj teren pod stavbami in ponovno postavi drobnarije na tla
+  W.placements = W.placements.filter((p) => { if (!/^(fence|wire|barrier|hedge)/.test(p.type)) return true; const hw = p.prefab.size[0] / 2; for (let i = -4; i <= 4; i++) if (roadDist(p.x + (p.c * hw * i) / 4, p.z - (p.s * hw * i) / 4) < 0.4) return false; return true; });
   for (const p of W.placements) if (p.prefab.big && !p.prefab.deck && p.type !== 'ship') { const z = p.type === 'gas' ? 9 : p.prefab.size[1] / 2, w = p.prefab.size[0] / 2; T.level({ x: p.x, z: p.z, hw: w + 2.6, hd: (p.type === 'gas' ? 14 : z) + 2.6, a: p.yaw, h: p.y, b: 7 }); }
   for (const p of W.placements) if (p.prefab.thin && p.type !== 'container') p.y = T.h(p.x, p.z) - (p.type === 'wreck' ? 0.05 : 0);
   // ---- ruševine, skale in gozd

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { ITEMS, ID } from '../shared/items.js';
 const O = 0.21; const BLK = 0x24272a, GUN = 0x33373b, STEEL = 0x5a6066, TAN = 0x9a8560, WOOD = 0x7a4a28, OLV = 0x4d5436;
-class G2 extends Geo {
+export class G2 extends Geo {
   b(x, y, z, w, h, l, c, m = 'plain') { this.box([x - w / 2, y - h / 2, z - l / 2, x + w / 2, y + h / 2, z + l / 2], m, c, { occ: O }); return this; }
   t(a, b, r, c, r1 = r, seg = 10, m = 'plain') { this.tube(a, b, r, r1, m, { c, seg, occ: O }); return this; }
   z(y, z0, z1, r, c, r1 = r, seg = 10) { return this.t([0, y, z0], [0, y, z1], r, c, r1, seg); }

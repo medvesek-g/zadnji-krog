@@ -19,7 +19,7 @@ export class Host {
     const p = this.cl.get(cid); if (!p) return; let m; try { m = typeof data === 'string' ? JSON.parse(data) : data; } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') {
       if (m.v !== PROTO) { this.tx(p, { t: 'bad', s: 'Različici igre se ne ujemata. Uporabite isto datoteko.' }); return; } if (!p.ok && [...this.cl.values()].filter((q) => q.ok).length >= 8) { this.tx(p, { t: 'bad', s: 'Soba je polna (največ 8 igralcev).' }); return; }
-      p.ok = true; p.name = clean(m.name, 16) || 'Igralec'; p.skin = (m.skin | 0) % 24; p.tok = clean(m.tok, 40); let base = p.name, k = 2; while ([...this.cl.values()].some((q) => q !== p && q.ok && q.name === p.name)) p.name = base.slice(0, 13) + ' ' + k++; if (!this.owner) this.owner = cid; this.lobby(); this.chat('', p.name + ' se je pridružil/a');
+      p.ok = true; p.name = clean(m.name, 16) || 'Igralec'; p.skin = (m.skin | 0) % 24; p.tok = clean(m.tok, 40); let base = p.name, k = 2; while ([...this.cl.values()].some((q) => q !== p && q.ok && q.name === p.name)) p.name = base.slice(0, 13) + ' ' + k++; if (this.owner === null) this.owner = cid; this.lobby(); this.chat('', p.name + ' se je pridružil/a');
       if (this.st === 'play' && this.sim) { const c = this.sim.humans.find((q) => q.tok && q.tok === p.tok && !q.connected); if (c) { p.char = c; c.connected = true; c.lastU = -1; c.epoch++; } this.sendStart(p, true); } return;
     }
     if (!p.ok) return; const own = cid === this.owner;

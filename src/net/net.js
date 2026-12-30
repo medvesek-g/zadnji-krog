@@ -11,7 +11,7 @@ const uChan = (conn) => { try { const u = conn.peerConnection.createDataChannel(
 export class HostNet { // ta stran je gostitelj
   constructor(workerSrc) {
     this.on = {}; this.remote = new Map(); this.nid = 1; this.peer = null; this.code = ''; const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })); this.w = new Worker(url); this.kind = 'host';
-    this.w.onmessage = (e) => { if (e.data === 'ready') { this.on.state?.('ready'); return; } for (const [id, d, r] of e.data) { if (id === 0) deliver(this.on, d); else { const c = this.remote.get(id); if (!c) continue; if (!r && c.u && c.u.readyState === 'open') { if (c.u.bufferedAmount < 60000) try { c.u.send(d); } catch { /* zaprto */ } } else if (c.conn.open) { if (!r && (c.conn.dataChannel?.bufferedAmount || 0) > 30000) continue; try { c.conn.send(d); } catch { /* zaprto */ } } } } };
+    this.w.onmessage = (e) => { if (e.data === 'ready') { this.on.state?.('ready'); return; } for (const [id, d, r] of e.data) { if (__DEV__ && id === -1) { this.dbg?.(JSON.parse(d)); continue; } if (id === 0) deliver(this.on, d); else { const c = this.remote.get(id); if (!c) continue; if (!r && c.u && c.u.readyState === 'open') { if (c.u.bufferedAmount < 60000) try { c.u.send(d); } catch { /* zaprto */ } } else if (c.conn.open) { if (!r && (c.conn.dataChannel?.bufferedAmount || 0) > 30000) continue; try { c.conn.send(d); } catch { /* zaprto */ } } } } };
     this.w.onerror = (e) => { console.error('worker', e.message, e.lineno); this.on.state?.('error', 'Napaka gostitelja: ' + e.message); }; this.w.postMessage({ c: 'conn', id: 0 });
   }
   send(o) { this.w.postMessage({ c: 'msg', id: 0, d: str(o) }); }

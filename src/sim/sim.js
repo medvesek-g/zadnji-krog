@@ -274,7 +274,7 @@ export class Sim {
       case 'att': this.attach(c, m.id | 0, m.s | 0); break; case 'det': this.detach(c, m.s | 0, m.k); break; case 'swp': { const w = c.inv.w; [w[0], w[1]] = [w[1], w[0]]; if (c.slot < 2 && !w[c.slot]) c.slot = 1 - c.slot; c.rel = null; c.invDirty = true; break; }
       case 'door': { const d = this.W.doors[m.i]; if (d && near(d.x, d.z, 4) && !c.knocked) this.toggleDoor(m.i); break; } case 'enter': this.enterVeh(c, m.v | 0, m.s ?? -1); break; case 'exit': if (c.veh >= 0) this.exitVeh(c); break; case 'seat': if (c.veh >= 0) this.seatVeh(c, m.s | 0); break;
       case 'crash': if (c.veh >= 0 && c.seat === 0) this.crash(this.veh[c.veh], clamp(+m.i || 0, 0, 60)); break; case 'vh': { const v = this.veh[m.id], w = ITEMS[m.w]; if (v && w && this.t - c.shotsT < 4) this.hurtVeh(v, (w.d || 10) * 0.9 * clamp(m.n | 0 || 1, 1, 9), c); break; }
-      case 'thr': if (m.p?.every(Number.isFinite) && m.v?.every(Number.isFinite) && near(m.p[0], m.p[2], 6)) this.throwGren(c, m.k | 0, m.p, m.v, +m.f || 3); break; case 'fall': if (m.d > 0) this.damage(c, clamp(+m.d, 0, 400), null, 'fall', 3); break;
+      case 'thr': if (m.p?.every(Number.isFinite) && m.v?.every(Number.isFinite) && near(m.p[0], m.p[2], 6)) this.throwGren(c, m.k | 0, m.p, m.v, +m.f || 3); break; case 'mel': this.emit('mel', c.id); break; case 'fall': if (m.d > 0) this.damage(c, clamp(+m.d, 0, 400), null, 'fall', 3); break;
     }
   }
 }

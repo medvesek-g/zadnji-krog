@@ -3,7 +3,7 @@ import { SEA } from './mapdef.js';
 import { clamp } from './rng.js';
 export const VTYPES = {
   jeep:  { n: 'Terenec', hw: 0.95, hl: 2.0, h: 1.9, max: 25, acc: 9, steer: 0.55, grip: 11, hp: 1500, seats: [[-0.42, 0.42, 0.05], [0.42, 0.42, 0.05], [-0.42, 0.42, 1.0], [0.42, 0.42, 1.0]], wb: 2.5, wr: 0.4, off: 0.9 },
-  sedan: { n: 'Avto', hw: 0.88, hl: 2.1, h: 1.45, max: 31, acc: 10.5, steer: 0.5, grip: 12, hp: 1200, seats: [[-0.4, 0.2, 0.1], [0.4, 0.2, 0.1], [-0.4, 0.2, 1.0], [0.4, 0.2, 1.0]], wb: 2.6, wr: 0.34, off: 0.68 },
+  sedan: { n: 'Avto', hw: 0.88, hl: 2.1, h: 1.45, max: 31, acc: 10.5, steer: 0.5, grip: 12, hp: 1200, seats: [[-0.4, 0.08, 0.14], [0.4, 0.08, 0.14], [-0.4, 0.08, 0.98], [0.4, 0.08, 0.98]], wb: 2.6, wr: 0.34, off: 0.68 },
   buggy: { n: 'Bugi', hw: 0.9, hl: 1.7, h: 1.6, max: 28, acc: 12, steer: 0.6, grip: 12, hp: 1100, seats: [[-0.36, 0.28, 0.1], [0.36, 0.28, 0.1]], wb: 2.2, wr: 0.42, off: 0.92 },
   moto:  { n: 'Motor', hw: 0.42, hl: 1.05, h: 1.2, max: 34, acc: 14, steer: 0.6, grip: 13, hp: 800, seats: [[0, 0.42, 0.18], [0, 0.5, 0.72]], wb: 1.45, wr: 0.34, off: 0.8, bike: 1 },
   boat:  { n: 'Čoln', hw: 1.15, hl: 2.7, h: 1.3, max: 19, acc: 6, steer: 0.5, grip: 5, hp: 1400, seats: [[0.35, 0.35, 0.3], [-0.45, 0.35, 0.3], [-0.45, 0.35, 1.3], [0.45, 0.35, 1.3]], boat: 1 },

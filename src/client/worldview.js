@@ -33,7 +33,7 @@ export class WorldView {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gLay.a,.25,1.);')
         .replace('#include <normal_fragment_maps>', `{ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 N=normal; vec3 a1=cross(q1,N),a0=cross(N,q0); vec3 T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec3 mn=vec3((gLay.gb-.502)*1.7,1.); normal=normalize(T*(mn.x*sc)+B*(mn.y*sc)+N*mn.z); }`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vLd.z*1.4;')
-        .replace('#include <aomap_fragment>', '{ float ao=1.-vLd.y*.72; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao; }'); }; m.customProgramCacheKey = () => 'static' + (opt.k || ''); return m;
+        .replace('#include <aomap_fragment>', '{ float ao=1.-vLd.y*.46; reflectedLight.indirectDiffuse*=ao*mix(vec3(1.),vec3(1.22,1.06,.86),clamp(vLd.y*1.4,0.,1.)); reflectedLight.indirectSpecular*=ao; }'); }; m.customProgramCacheKey = () => 'static' + (opt.k || ''); return m;
   }
   bakeShade() { // R: mehka senca dreves/zgradb, G: tlorisi zgradb (brez trave)
     const n = SN, k = n / WORLD, D = new Uint8Array(n * n * 4).fill(0); for (let i = 0; i < n * n; i++) { D[i * 4] = 255; D[i * 4 + 3] = 255; } const mul = (i, j, v) => { if (i < 0 || j < 0 || i >= n || j >= n) return; const p = (j * n + i) * 4; D[p] = D[p] * v; };
