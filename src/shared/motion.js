@@ -5,6 +5,8 @@ import { pushVehicle } from './vehicle.js';
 export const PR = 0.32, STEP = 0.48, GRAV = 18, JUMP = 5.7;
 export const HEIGHT = [1.8, 1.25, 0.62];     // stoje, čepe, leže
 export const EYE = [1.64, 1.08, 0.36];
+// energija (pijača 40, tablete 60, adrenalin 100): počasi celi in pospeši tek, ves čas dokler traja
+export const BOOST = { dec: 0.55, heal: (b) => (b > 80 ? 1.1 : b > 50 ? 0.8 : b > 0 ? 0.5 : 0), run: (b) => (b > 50 ? 1.15 : b > 0 ? 1.1 : 1) };
 export const SPEED = { walk: 2.2, run: 4.6, sprint: 6.3, crouch: 3.1, csprint: 4.3, prone: 1.15, swim: 3.0, ads: 2.4, heal: 2.0, knocked: 1.1 };
 const SWIM_Y = SEA - 1.25;
 

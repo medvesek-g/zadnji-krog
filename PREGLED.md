@@ -20,6 +20,9 @@ Stanje igre pred prvo izdajo. Spodaj so tudi predlogi, o katerih se še odločam
 - 21 strelnih orožij in 4 za boj od blizu.
 - 9 dodatkov: pet merkov (rdeča pika do 8x), kompenzator, dušilec, prednji ročaj, podaljšan nabojnik.
 - Ročna, dimna in zažigalna bomba.
+- Šest hitrih rež na tipkah od 5 do 0 za bombe, povoje in pijače; v nahrbtniku jih lahko prerazporediš.
+- Smer strelov: prostorski zvok (tudi spredaj in zadaj), lok okoli namerka in puščica na kompasu; v Nastavitvah se da izklopiti.
+- Energijska pijača, tablete in adrenalin: dokler energija traja, zdravje raste in tečeš 10 do 15 % hitreje.
 - Čelade, jopiči in nahrbtniki treh stopenj, povoji, prva pomoč, komplet, pijača, tablete, adrenalin.
 - Balistika: hitrost krogle, padec z razdaljo, nastavitev razdalje od 100 do 800 m, vzorec odsuna, zadrževanje diha.
 

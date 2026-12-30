@@ -4,7 +4,7 @@ import { PLACES, SEA } from '../shared/mapdef.js';
 import * as IT from '../shared/items.js';
 import * as BAL from '../shared/ballistics.js';
 import { ITEMS, ID } from '../shared/items.js';
-import { EYE, HEIGHT, PR, hitChar, stepChar, fallDamage } from '../shared/motion.js';
+import { BOOST, EYE, HEIGHT, PR, hitChar, stepChar, fallDamage } from '../shared/motion.js';
 import { VTYPES, newVehicle, stepVehicle, seatPos, rayVehicle, pushVehicle } from '../shared/vehicle.js';
 import { stepGrenade } from '../shared/grenade.js';
 import { Bot } from './bot.js';
@@ -112,7 +112,7 @@ export class Sim {
     // krog
     if (c.mode !== M.PLANE && this.zone.st !== 'x') { const z = this.zoneNow(); if (dist2(c.x, c.z, z[0], z[1]) > z[2]) { c.zAcc = (c.zAcc || 0) + dt; if (c.zAcc >= 1) { c.zAcc -= 1; this.damage(c, ZONES[Math.min(this.zone.i, ZONES.length - 1)][3] * (this.zone.st === 'wait' && this.zone.i > 0 ? 0.8 : 1), null, 'zone', 3); } } }
     if (c.dead) return;
-    if (c.boost > 0) { c.boost = Math.max(0, c.boost - dt * 0.36); c.bAcc = (c.bAcc || 0) + dt; if (c.bAcc >= 8) { c.bAcc = 0; if (!c.knocked && c.hp < 100) c.hp = Math.min(100, c.hp + (c.boost > 90 ? 5 : c.boost > 60 ? 4 : c.boost > 20 ? 2 : 1)); } }
+    if (c.boost > 0) { if (!c.knocked && c.hp < 100) c.hp = Math.min(100, c.hp + BOOST.heal(c.boost) * dt); c.boost = Math.max(0, c.boost - dt * BOOST.dec); }
     if (c.knocked && !c.reviver) { c.hp -= dt * (0.9 + c.knockN * 0.7); if (c.hp <= 0) this.kill(c, this.chars[c.by] || null, c.byW || 'bleed'); }
     // dejanja
     const a = c.act; if (a) {

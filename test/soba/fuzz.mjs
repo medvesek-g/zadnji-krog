@@ -4,7 +4,7 @@ const PORT = 41020; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let srv, err = '';
 async function up() { err = ''; srv = spawn('node', ['dist/server.mjs', String(PORT)], { cwd: '/home/user/game' }); srv.stderr.on('data', (d) => (err += d)); for (let i = 0; i < 100; i++) { await sleep(200); try { if ((await fetch(`http://127.0.0.1:${PORT}/ping`)).ok) return; } catch {} } }
 const cli = async (q = '') => { const w = new WebSocket(`ws://127.0.0.1:${PORT}/${q}`); w.m = []; w.on('message', (d, bin) => { if (!bin) w.m.push(JSON.parse(d)); }); w.on('error', () => {}); await new Promise((r) => { w.on('open', r); w.on('close', r); }); return w; };
-const hello = async (name = 'A', tok = name) => { const w = await cli(); w.send(JSON.stringify({ t: 'hello', v: 3, name, tok, skin: 1 })); await sleep(150); return w; };
+const hello = async (name = 'A', tok = name) => { const w = await cli(); w.send(JSON.stringify({ t: 'hello', v: 4, name, tok, skin: 1 })); await sleep(150); return w; };
 const CASES = {
   chat_obj: ['{"t":"chat","s":{"toString":1}}'],
   hello_name_obj: ['{"t":"hello","v":3,"name":{"toString":null}}'],

@@ -38,9 +38,11 @@ NAJPOMEMBNEJŠE TIPKE
    F             poberi, vrata, vozilo, skok iz letala, padalo
    Desni klik    merjenje         R           polnjenje
    PgUp / PgDn   merjenje na razdaljo (100 m in več)
-   1 2 3 4       orožja           5 ali G     granate
+   1 2 3 4       orožja           G           menjava bomb
+   5 6 7         ročna bomba, dimna bomba, molotovka
+   8 9 0         povoj, prva pomoč, energijska pijača
    Tab           nahrbtnik        M           zemljevid
-   H             zdravljenje      0           pijača ali tablete
+   H             najboljše zdravilo
    T             oznaka za ekipo  Enter       klepet
    Alt           prost pogled     F11         cel zaslon (program)
    V             menjava pogleda, če je gostitelj izbral tretjo osebo
@@ -52,6 +54,10 @@ KAKO SE IGRA
    VRNITEV V IGRO: kdor umre v prvem delu tekme, se po 10 do 25 sekundah s padalom vrne v igro, in to s pištolo in povoji.
    Pred zadnjimi tremi zožanji kroga se vrnitev zapre. Od takrat je smrt dokončna.
    Krogla potrebuje čas in pada: do 100 m meri naravnost, dlje pa nastavi razdaljo s PgUp ali meri nekoliko višje.
+   SMER STRELOV: lok okoli namerka in puščica na kompasu kažeta, od kod nekdo strelja. Oranžna pomeni, da je krogla
+   šla tik mimo tebe, rdeča, da te je zadela. Smer se najbolje sliši s slušalkami. Oznako lahko izklopiš v Nastavitvah.
+   ENERGIJA: pijača, tablete in adrenalin nad zdravjem pokažejo rumeno črto. Dokler traja, zdravje raste in tečeš hitreje.
+   HITRE REŽE: v nahrbtniku povleci predmet na režo ali pokaži nanj in pritisni tipko od 5 do 0, če želiš drugačen razpored.
    V rdeči coni padajo bombe, iz letala pa včasih pade zaboj z najboljšo opremo.
 
 ČE JE IGRA POČASNA
