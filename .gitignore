@@ -2,3 +2,4 @@ node_modules
 dist
 test/soba/out
 qa-out
+slike

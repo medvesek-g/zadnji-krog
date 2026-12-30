@@ -9,7 +9,7 @@ permissions:
 jobs:
   exe:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +38,7 @@ jobs:
           cd izdaja && 7z a -tzip zadnji-krog-brskalnik.zip zadnji-krog >/dev/null && ls -la
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: preizkus, path: 'slike/*.png', if-no-files-found: ignore, retention-days: 7 }
+        with: { name: preizkus, path: 'slike/*', if-no-files-found: ignore, retention-days: 7 }
       - name: Izdaja
         if: inputs.izdaja != ''
         shell: bash
