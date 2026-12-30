@@ -22,18 +22,18 @@ export class WorldView {
     { const sp = buildSplat({ roads: [...W.terrain.roads, ...W.streets] }, W.pads); const t = new THREE.DataTexture(sp, SN, SN); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; this.splat = t; this.splatData = sp; }
     { const t = new THREE.DataTexture(Float32Array.from(W.terrain.H), TN, TN, THREE.RedFormat, THREE.FloatType); t.needsUpdate = true; this.hTex = t; }
     this.common = { uNoise: { value: this.noise }, uSplat: { value: this.splat }, uShade: { value: this.shade }, uH: { value: this.hTex }, uTime: U.time, uCam: U.cam };
-    this.staticMat = this.makeStatic(); this.lights(); this.sky(); yield 'Teren'; this.terrain(); this.water(); this.roads(); yield 'Zgradbe'; this.statics(); this.doorsInit(); yield 'Gozdovi'; this.trees(); this.wires(); this.grass(); this.setQuality(this.q); yield 'Končujem';
+    this.staticMat = this.makeStatic(); this.lights(); this.sky(); this.envMats(); yield 'Teren'; this.terrain(); this.water(); this.roads(); yield 'Zgradbe'; this.statics(); this.doorsInit(); yield 'Gozdovi'; this.trees(); this.wires(); this.grass(); this.setQuality(this.q); yield 'Končujem';
   }
   makeStatic(opt = {}) {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...opt }), lay = this.lay, cm = this.common;
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...(opt.color !== undefined ? { color: opt.color } : {}) }), lay = this.lay, cm = this.common;
     m.onBeforeCompile = (s) => { s.uniforms.uLay = { value: lay }; s.uniforms.uNoise = cm.uNoise;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 ld; varying vec3 vLd; varying vec2 vU; varying vec3 vLoc; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLd=ld; vU=uv; vLoc=vec3(position.y,normal.y,0.);\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;\n#else\nvWp=(modelMatrix*vec4(position,1.)).xyz;\n#endif');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uLay; uniform sampler2D uNoise; varying vec3 vLd; varying vec2 vU; varying vec3 vLoc; varying vec3 vWp; vec4 gLay;')
         .replace('#include <map_fragment>', `gLay=texture(uLay,vec3(vU,floor(vLd.x+.5))); diffuseColor.rgb*=gLay.r*2.; { float ex=1.-step(.2,vLd.y); vec4 nn=texture2D(uNoise,vec2(vWp.x+vWp.z,vWp.y*.45)*.05); float dirt=ex*(1.-abs(vLoc.y)); diffuseColor.rgb*=mix(1.,mix(.66,1.,smoothstep(-.3,1.5,vLoc.x+nn.g*1.2-.5))*(.82+.36*nn.r),dirt); }`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gLay.a,.25,1.);')
+        .replace('#include <roughnessmap_fragment>', opt.env ? 'float roughnessFactor=clamp(gLay.a*.42,.16,1.);' : 'float roughnessFactor=clamp(gLay.a,.25,1.);')
         .replace('#include <normal_fragment_maps>', `{ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 N=normal; vec3 a1=cross(q1,N),a0=cross(N,q0); vec3 T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec3 mn=vec3((gLay.gb-.502)*1.7,1.); normal=normalize(T*(mn.x*sc)+B*(mn.y*sc)+N*mn.z); }`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vLd.z*1.4;')
-        .replace('#include <aomap_fragment>', '{ float ao=1.-vLd.y*.30; reflectedLight.indirectDiffuse*=ao*mix(vec3(1.),vec3(2.15,1.95,1.68),clamp(vLd.y*1.6,0.,1.)); reflectedLight.indirectSpecular*=ao; }'); }; m.customProgramCacheKey = () => 'static' + (opt.k || ''); return m;
+        .replace('#include <aomap_fragment>', '{ float ao=1.-vLd.y*.30; reflectedLight.indirectDiffuse*=ao*mix(vec3(1.),vec3(2.15,1.95,1.68),clamp(vLd.y*1.6,0.,1.)); reflectedLight.indirectSpecular*=ao; }'); }; m.customProgramCacheKey = () => 'static' + (opt.env ? 'env' : ''); return m;
   }
   bakeShade() { // R: mehka senca dreves/zgradb, G: tlorisi zgradb (brez trave)
     const n = SN, k = n / WORLD, D = new Uint8Array(n * n * 4).fill(0); for (let i = 0; i < n * n; i++) { D[i * 4] = 255; D[i * 4 + 3] = 255; } const mul = (i, j, v) => { if (i < 0 || j < 0 || i >= n || j >= n) return; const p = (j * n + i) * 4; D[p] = D[p] * v; };
@@ -51,6 +51,10 @@ export class WorldView {
         if(h>.015){ vec2 u=d.xz/(h+.12); vec2 w=vec2(uTime*.0016,uTime*.0007); float n=texture2D(uNoise,u*.05+w).r*.62+texture2D(uNoise,u*.17+w*2.3).g*.28+texture2D(uNoise,u*.6-w).b*.1; float cv=smoothstep(.50,.72,n); float n2=texture2D(uNoise,(u+uSun.xz*.35)*.05+w).r*.62+texture2D(uNoise,(u+uSun.xz*.35)*.17+w*2.3).g*.38; float lit=clamp(.5+(n-n2)*3.2,0.,1.); vec3 cc=mix(vec3(.60,.66,.74),vec3(1.12,1.07,1.),lit); c=mix(c,cc,cv*smoothstep(.015,.2,h)*.9); }
         c+=vec3(8.,6.8,5.)*smoothstep(.99955,.9998,s); gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }`.replace('#include <tonemapping_fragment>\\n', '\n#include <tonemapping_fragment>\n').replace(' #include <colorspace_fragment>\\n', '\n#include <colorspace_fragment>\n').replace('; #include <tone', ';\n#include <tone') });
     const s = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; this.skyMesh = s; this.scene.add(s);
+  }
+  envMats() { // odsevi neba na pločevini, orožju in steklu
+    const sc = new THREE.Scene(), sk = new THREE.Mesh(this.skyMesh.geometry, this.skyMesh.material); sk.frustumCulled = false; sk.renderOrder = -10; const gr = new THREE.Mesh(new THREE.CircleGeometry(400, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x39402a })); gr.position.y = -14; sc.add(sk, gr); const pg = new THREE.PMREMGenerator(this.renderer); this.env = pg.fromScene(sc, 0.02, 1, 900).texture; pg.dispose(); gr.geometry.dispose();
+    this.gearMat = this.makeStatic({ env: 1 }); this.gearMat.envMap = this.env; this.gearMat.envMapIntensity = 0.5; this.gearMat.metalness = 0.12; this.glassMat = new THREE.MeshStandardMaterial({ color: 0x1c2a2c, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0, envMap: this.env, envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false });
   }
   terrain() {
     const T = this.W.terrain, H = T.H, cm = this.common, g = this.ground; const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); this.terMat = mat;
