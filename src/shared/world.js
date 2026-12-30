@@ -243,6 +243,9 @@ export function buildWorld() {
     for (const [x, z] of W.garden || []) { if (roadDist(x, z) < 2.3 || onPad(x, z, 1) || !doorFree(x, z, 2.4) || occHit({ x, z, a: 0, hw: 1.2, hd: 1.2 }) || W.trees.some((t) => dist2(t.x, t.z, x, z) < 2.6)) continue; const k = q(); W.trees.push({ x, y: T.h(x, z) - 0.1, z, s: 0.62 + q() * 0.42, t: k < 0.12 ? 0 : 1 + (k * 50 & 1), r: q() * 40 }); }
     for (const [px, pz, pr] of W.parks || []) for (let i = 0; i < 26; i++) { const a = q() * 6.28, d = pr * (0.5 + q() * 0.6), x = px + Math.sin(a) * d, z = pz + Math.cos(a) * d; if (roadDist(x, z) < 2 || onPad(x, z, 1) || occHit({ x, z, a: 0, hw: 0.9, hd: 0.9 }) || W.trees.some((t) => dist2(t.x, t.z, x, z) < 3.2)) continue; W.trees.push({ x, y: T.h(x, z) - 0.1, z, s: 0.8 + q() * 0.4, t: 1 + (i & 1), r: q() * 40 }); }
   }
+  // drevesa in skale, ki bi stale pod nadstreški in v delih stavb zunaj njihove osnovne ploskve (bencinska črpalka, zvonik)
+  { const ov = []; for (const p of W.placements) { if (!p.prefab.big && p.type !== 'gas') continue; let x0 = 0, x1 = 0, z0 = 0, z1 = 0; for (const b of p.prefab.boxes) { if (b[4] < 0.3) continue; x0 = Math.min(x0, b[0]); x1 = Math.max(x1, b[3]); z0 = Math.min(z0, b[2]); z1 = Math.max(z1, b[5]); } ov.push([p, x0 - 1.2, x1 + 1.2, z0 - 1.2, z1 + 1.2, Math.hypot(Math.max(-x0, x1), Math.max(-z0, z1)) + 2]); }
+    const free = (t) => !ov.some(([p, x0, x1, z0, z1, R]) => { const dx = t.x - p.x, dz = t.z - p.z; if (dx * dx + dz * dz > R * R) return false; const lx = dx * p.c - dz * p.s, lz = dx * p.s + dz * p.c; return lx > x0 && lx < x1 && lz > z0 && lz < z1; }); for (const k of ['trees', 'rocks', 'bushes']) W[k] = W[k].filter(free); }
 
   // ---- vrata in loot v svetovnih koordinatah
   const tierOf = Object.fromEntries(PLACES.map((p) => [p.id, p.tier]));
