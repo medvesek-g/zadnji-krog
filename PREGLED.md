@@ -5,7 +5,8 @@ Stanje igre pred prvo izdajo. Spodaj so tudi predlogi, o katerih se še odločam
 ## Potek tekme
 - Skok iz letala, prosti pad, padalo, iskanje opreme, krog v sedmih stopnjah, zmaga zadnje žive ekipe.
 - Modra cona jemlje življenje, rdeča cona meče bombe, iz letala pade zaboj z najboljšo opremo (AWM, Groza, kamuflaža).
-- Podrtega soigralca lahko oživiš v sedmih sekundah. Kdor je sam, je izločen takoj.
+- Podrtega soigralca lahko oživiš v sedmih sekundah. 
+- Vrnitev v igro: kdor umre, se po 10 do 25 sekundah s padalom vrne s pištolo in povoji. Pred zadnjimi tremi zožanji se vrnitev zapre. Gostitelj izbere, ali velja za igralce, za igralce in bote ali za nikogar.
 - Ko izpadeš, gledaš soigralce. Na koncu so lestvica in statistika tekme.
 - Vreme se menja od tekme do tekme: jasno, večer, oblačno, megleno jutro.
 

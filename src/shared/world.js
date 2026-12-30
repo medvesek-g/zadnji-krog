@@ -44,7 +44,7 @@ export function buildWorld() {
   const occHit = (q) => { const r = Math.hypot(q.hw, q.hd), seen = new Set(); for (let i = Math.floor((q.x - r) / 32); i <= Math.floor((q.x + r) / 32); i++) for (let j = Math.floor((q.z - r) / 32); j <= Math.floor((q.z + r) / 32); j++) { const l = occCells.get(i * 1000 + j); if (l) for (const o of l) if (!seen.has(o)) { seen.add(o); if (obbOverlap(q, o)) return o; } } return null; };
   W.occHit = occHit;
 
-  let place = null; const outs = [], doorFree = (x, z, r) => !outs.some((o) => Math.hypot(o[0] - x, o[1] - z) < r);
+  let place = null; const outs = [], outCells = new Map(), outAdd = (o) => { outs.push(o); const k = Math.floor(o[0] / 8) * 1000 + Math.floor(o[1] / 8); let l = outCells.get(k); if (!l) outCells.set(k, (l = [])); l.push(o); }, doorFree = (x, z, r) => { for (let i = Math.floor((x - r) / 8); i <= Math.floor((x + r) / 8); i++) for (let j = Math.floor((z - r) / 8); j <= Math.floor((z + r) / 8); j++) { const l = outCells.get(i * 1000 + j); if (l) for (const o of l) if (Math.hypot(o[0] - x, o[1] - z) < r) return false; } return true; };
   const rejected = (W.rejected = []);
   function add(type, variant, x, z, yaw, o = {}) {
     const p = getPrefab(type, variant), pad = o.pad ?? (p.big ? 1.6 : 0.15);
@@ -55,7 +55,7 @@ export function buildWorld() {
     }
     { const e = o.pad !== undefined && o.pad < 0 ? -0.04 : p.big ? 0.8 : 0.05; if (!o.noocc) occAdd({ ...q, hw: q.hw - pad + e, hd: q.hd - pad + e }); }
     const pl = { id: W.placements.length, prefab: p, type, variant, x, y: o.y ?? T.h(x, z) + (o.dy || 0), z, yaw, c: Math.cos(yaw), s: Math.sin(yaw), place: o.place || place };
-    W.placements.push(pl); if (p.big) for (const n of p.nodes) if (n.out) outs.push([x + n.x * pl.c + n.z * pl.s, z - n.x * pl.s + n.z * pl.c]);
+    W.placements.push(pl); if (p.big) for (const n of p.nodes) if (n.out) outAdd([x + n.x * pl.c + n.z * pl.s, z - n.x * pl.s + n.z * pl.c]);
     return pl;
   }
   add.size = (t, v) => getPrefab(t, v).size;

@@ -12,7 +12,7 @@ Battle royale za 1 do 4 (največ 8) prijatelje proti 50 botom. Slovenski otok s 
 | Isto domače omrežje | Eden klikne »Ustvari strežnik«, ostali »Pridruži se igri« in ga izberejo s seznama |
 | Prek interneta | Gostitelj pove petmestno kodo sobe, ostali jo vpišejo |
 
-V sobi gostitelj izbere, ali prijatelji igrajo **vsi v isti ekipi**, **v parih** ali **vsak zase**, pogled za vse (**prva oseba**, privzeto, ali **tretja oseba**) ter število in težavnost botov.
+V sobi gostitelj izbere, ali prijatelji igrajo **vsi v isti ekipi**, **v parih** ali **vsak zase**, pogled za vse (**prva oseba**, privzeto, ali **tretja oseba**) število in težavnost botov ter **vrnitev v igro po smrti**: do zadnjih treh zožanj kroga umrli igralec po kratkem odštevanju spet skoči s padalom.
 
 ## Zagon iz izvorne kode
 

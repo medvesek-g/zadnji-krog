@@ -23,3 +23,9 @@
 - `node test/foto.mjs <predpona> <kakovost> <vreme 0..3> "x,z,smer,naklon[,višina][,kot]" ...` naredi slike sveta v 2 do 3 s.
 - Plavanje s plaže popravljeno. Preizkus na Windowsu (`test/win.mjs`, delovni tok `windows.yml`): exe in igra sam v redu, del z dvema oknoma je treba potrditi.
 - Dogovor z uporabnikom: po grafiki pregled, kaj vse se da v igri početi, in predlogi za dodatke; **exe čisto na koncu**.
+
+## 17:00 UTC
+- **Vrnitev v igro po smrti** (želja uporabnika, kot Warzone): `resp` = `human` (privzeto) | `all` | `off`, odprta do stopnje kroga `RESP_END` (pred zadnjimi tremi zožanji), čakanje 10 do 25 s. `sim.respawn`, dogodka `wait` (zasebni) in `resp` (javni). Testa: `test/vrnitev.mjs` (pravila), `test/vrnitev2.mjs` (brskalnik).
+- **Polnejši svet** (želja uporabnika): `src/shared/fill.js` z lastnim naključnim nizom, približno 3400 predmetov in 30 novih njiv; prefabi (kozolec, toplar, čebelnjak, kapelica, tractor, otok ...) na koncu `prefabs.js`. Cvetlice v senčilniku trave. V sobah zavese, radiatorji, TV, table, barvne stene (`decorate`). Trikotnikov je le 1 do 10 % več.
+- **Windows**: preizkus strežnika z dvema igralcema na pravem Windowsu je uspel (`del=dva`, tek 52792639830). `ZK_LOG` zapiše časovni dnevnik zagona strežnika.
+- V teku: zadnji pregled treh preizkuševalcev (`/home/user/qa/{a,b,c}`), nato produkcijska gradnja, posodobitev strani, exe in izdaja.
