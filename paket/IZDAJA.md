@@ -1,9 +1,15 @@
-### Novo v 1.2
+### Novo v 1.3
 
-- **Dvojno orožje** po vrnitvi v igro je odpravljeno: pred očmi se je še naprej risalo orožje soigralca, ki si ga gledal po smrti.
-- **Skale**: skoznje se ne vidi več, krogle pa zadenejo točno tisto, kar vidiš. Prej je bil ob robovih nevidni zid.
-- **Merki** so veliko pogostejši, predvsem rdeča pika in 2x. Pogosto ležijo kar ob orožju.
-- **Namerek izgine**, ko meriš z mehanskim merkom.
+- **Esc** najprej zapre nahrbtnik, karto ali klepet in te vrne v igro. Šele naslednji Esc odpre meni.
+- **Cel zaslon med igro**: F11, Alt + Enter ali gumb v meniju.
+- **Bombe** letijo dlje, čim dlje držiš klik: od 15 do okoli 85 m, z metom navzgor več kot 100 m.
+- **Boti** ne vidijo več skozi grme in krošnje. Opazijo te postopoma: daleč, leže ali za hrbtom veliko pozneje.
+- **Zvok**: bližnje je glasno, daljno tiho in zamolklo. Stene in hribi zvok zadušijo, v stavbah odmeva.
+- **Napovedovalec** komentira nize ubojev, uničene ekipe, nerodne smrti in še marsikaj. Zraven so novi zvoki »z usti«. Oboje se da izklopiti v nastavitvah.
+- **Hupa** v vsakem vozilu: levi klik ali K. Slišijo jo vsi, tudi boti.
+- **Kolesa** so vozna. So tiha in brez oklepa.
+- **Padalo**: usmerjaš let, jadraš dlje, se strmo spustiš ali zaviraš.
+- **Dvojno orožje**: tvoj pogled ne zajame več puške soigralca, ki stoji ali strelja tik ob tebi. Liki tudi ne morejo več stati drug v drugem.
 
 ### Kako začneš
 

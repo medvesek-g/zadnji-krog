@@ -44,7 +44,7 @@ NAJPOMEMBNEJŠE TIPKE
    Tab           nahrbtnik        M           zemljevid
    H             najboljše zdravilo
    T             oznaka za ekipo  Enter       klepet
-   Alt           prost pogled     F11         cel zaslon (program)
+   Alt           prost pogled     F11 ali Alt+Enter   cel zaslon
    V             menjava pogleda, če je gostitelj izbral tretjo osebo
    Vse tipke so v igri pod »Tipke in pravila«.
 
@@ -60,5 +60,14 @@ KAKO SE IGRA
    HITRE REŽE: v nahrbtniku povleci predmet na režo ali pokaži nanj in pritisni tipko od 5 do 0, če želiš drugačen razpored.
    V rdeči coni padajo bombe, iz letala pa včasih pade zaboj z najboljšo opremo.
 
+   BOMBE: držiš levi klik, da vržeš dlje. Desni klik je nizek met.
+   PADALO: raven pogled in W neseta najdlje, pogled navzdol najhitreje dol, S zavira, A in D zavijata.
+   VOZILA: F vstopi in izstopi, levi klik ali K zatrobi. Kolesa so tiha in jih boti težje slišijo.
+   NAPOVEDOVALEC in šaljivi zvoki se izklopijo v Nastavitvah.
+
 ČE JE IGRA POČASNA
    V Nastavitvah izberi nižjo kakovost slike in pusti vklopljeno samodejno prilagajanje ločljivosti.
+
+ZASLUGE
+   Glas napovedovalca: model »Artur« za Piper (avtor ppisljar), naučen na naboru ARTUR. Licenca CC BY 4.0
+   (creativecommons.org/licenses/by/4.0). Posnetki so predelani (višina, hitrost, odmev, glasnost).

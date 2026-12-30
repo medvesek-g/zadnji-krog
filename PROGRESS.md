@@ -57,3 +57,15 @@
 - Pri mehanskih merkih ni več bele pike; vse muhe kažejo v sredino (`test/muhe.mjs`).
 - `PROTO` je 5. Novi testi: `test/skale.mjs`, `test/ponovno.mjs`, `test/muhe.mjs`.
 - **Izdaja v1.2** je na GitHubu (tek 52829680860, brez preizkusa na Windowsu); celotna regresija na Linuxu uspešna.
+
+## Različica 1.3 (drugi preizkus uporabnika s prijatelji)
+- **Esc** (`back()` v `main.js`): zapre okno in spet ujame miško; cel zaslon med igro (`full()`, Alt + Enter, gumb v meniju).
+- **Met**: `throwH` do 1,2 s, hitrost 13 do 30 m/s, lok okoli namerka kaže moč.
+- **Let** (`flight()` v `motion.js`): naprej in navzdol glede na pogled in tipke; pod padalom A in D zavijata.
+- **Boti** (`src/sim/foliage.js`, `perceive()` v `bot.js`): listje zakriva, pozornost narašča postopoma, sluh daje le približno smer. Meritev: `test/vid.mjs`.
+- **Zvok** (`audio.js`): omejevalnik namesto stiskanja, upadanje z razdaljo, zakritost, odmev, daljni streli. Meritev: `test/zvok.mjs` (poganjaj samega, sicer izris moti meritev).
+- **Usta** (`usta.js`) in **napovedovalec** (`napoved.js`, besedila `tools/glas.json`, naglasi `tools/glas_fon.json`, izdelava `tools/glas.py`, posnetki `assets/glas.bin`). Glas Artur, CC BY 4.0.
+- **Kolesa**: vrsta `kolo` v `vehicle.js`, ob stojalih in hišah, obrnjena proti prostemu prostoru (`test/vozna.mjs`).
+- **Dvojno orožje, drugi vzrok**: puška soigralca, ki tik ob tebi meri ali strelja, je segala v sliko. `test/dvojno.mjs` to v 1.2 pokaže v 8 od 10 položajev, v 1.3 v nobenem.
+- `PROTO` je 6. Novi test: `test/nov13.mjs esc|met|let|hupa|kolo|glas`.
+
