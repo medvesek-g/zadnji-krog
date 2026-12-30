@@ -5,7 +5,7 @@ import * as IT from '../shared/items.js';
 import * as BAL from '../shared/ballistics.js';
 import { ITEMS, ID } from '../shared/items.js';
 import { EYE, HEIGHT, PR, hitChar, stepChar, fallDamage } from '../shared/motion.js';
-import { VTYPES, newVehicle, stepVehicle, seatPos, rayVehicle } from '../shared/vehicle.js';
+import { VTYPES, newVehicle, stepVehicle, seatPos, rayVehicle, pushVehicle } from '../shared/vehicle.js';
 import { stepGrenade } from '../shared/grenade.js';
 import { Bot } from './bot.js';
 
@@ -27,7 +27,7 @@ export class Sim {
     // loot
     this.items = new Map(); this.cells = new Map(); for (const q of IT.genLoot(W.loot, rng(this.seed))) this._addItem(q); this.nextItem = 20000; this.removed = []; this.added = new Map(); this.boxes = [];
     // vozila
-    this.veh = []; const vr = rng(this.seed + 77); const spots = W.vehicles.slice(); for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(vr() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    this.veh = []; const vr = rng(this.seed + 77); const spots = W.vehicles.slice(); for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(vr() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; } W.vehs = this.veh;
     let cars = 0; for (const s of spots) { if (this.veh.length >= 60) break; if (s.k === 'car') { if (cars >= 48) continue; cars++; } const k = s.k === 'boat' ? 'boat' : vr.pick(['jeep', 'jeep', 'sedan', 'sedan', 'buggy', 'buggy', 'moto']); this.veh.push(newVehicle(this.veh.length, k, s.x, s.k === 'boat' ? 0 : W.terrain.h(s.x, s.z), s.z, s.yaw)); }
     // letalo
     const a = this.r() * Math.PI * 2, off = (this.r() - 0.5) * 620; const dx = Math.sin(a), dz = Math.cos(a), L = 1500; this.plane = { x0: -dx * L + dz * off, z0: -dz * L - dx * off, dx, dz, L: L * 2, y: PLANE_Y, v: PLANE_V };
@@ -230,7 +230,7 @@ export class Sim {
   enterVeh(c, id, seat = -1) { const v = this.veh[id]; if (!v || v.dead || c.dead || c.knocked || c.veh >= 0) return false; if (dist2(v.x, v.z, c.x, c.z) > 5.5) return false; const s = seat >= 0 && v.seats[seat] < 0 ? seat : v.seats.indexOf(-1); if (s < 0) return false; if (v.seats.some((q) => q >= 0 && this.chars[q].team !== c.team)) return false; if (c.act) this.cancelAct(c); v.seats[s] = c.id; c.veh = id; c.seat = s; c.mode = M.VEH; c.stance = 0; c.lean = 0; v.touch = this.t; c.epoch++; this.tell(c.id, 'enter', c.epoch, id, s); return true; }
   exitVeh(c) {
     const v = this.veh[c.veh]; if (!v) { c.veh = -1; return; } v.seats[c.seat] = -1; const t = VTYPES[v.k], seat = c.seat; c.veh = -1; c.seat = -1; c.mode = M.GROUND; const col = this.W.col; let ok = false;
-    const rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), sd = t.seats[seat][0] <= 0 ? -1 : 1; for (const [a, b] of [[sd * (t.hw + 0.65), 0], [-sd * (t.hw + 0.65), 0], [0, -(t.hl + 0.7)], [0, t.hl + 0.7], [sd * (t.hw + 1.5), 0], [-sd * (t.hw + 1.5), 0]]) { const x = v.x + rx * a - Math.sin(v.yaw) * b, z = v.z + rz * a - Math.cos(v.yaw) * b, g = Math.max(col.groundAt(x, z, 0.2, v.y + 1.2), t.boat ? SEA - 1.2 : -99); if (g < v.y - 3 && !t.boat) continue; if (!col.free(x, z, PR, g + 0.5, g + 1.7)) continue; c.x = x; c.z = z; c.y = g; ok = true; break; }
+    const rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), sd = t.seats[seat][0] <= 0 ? -1 : 1; for (const [a, b] of [[sd * (t.hw + 0.65), 0], [-sd * (t.hw + 0.65), 0], [0, -(t.hl + 0.7)], [0, t.hl + 0.7], [sd * (t.hw + 1.5), 0], [-sd * (t.hw + 1.5), 0]]) { const x = v.x + rx * a - Math.sin(v.yaw) * b, z = v.z + rz * a - Math.cos(v.yaw) * b, g = Math.max(col.groundAt(x, z, 0.2, v.y + 1.2), t.boat ? SEA - 1.2 : -99); if (g < v.y - 3 && !t.boat) continue; if (!col.free(x, z, PR, g + 0.5, g + 1.7) || !col.los(v.x, v.y + 1, v.z, x, g + 1, z) || this.veh.some((w) => w !== v && pushVehicle(w, x, z, PR, g, g + 1.8))) continue; c.x = x; c.z = z; c.y = g; ok = true; break; }
     if (!ok) { c.x = v.x; c.z = v.z; c.y = v.y + t.h + 0.1; } c.ground = false; c.water = false; c.vx = v.vx * 0.4; c.vz = v.vz * 0.4; c.vy = 0; const sp = Math.hypot(v.vx, v.vz); c.epoch++; this.tell(c.id, 'pos', c.epoch, c.x, c.y, c.z, M.GROUND, c.vx, 0, c.vz); if (sp > 9 && !c.dead) this.damage(c, (sp - 8) * 3.2, null, 'fall', 3); v.touch = this.t;
   }
   seatVeh(c, s) { const v = this.veh[c.veh]; if (!v || s < 0 || s >= v.seats.length || v.seats[s] >= 0) return; v.seats[c.seat] = -1; v.seats[s] = c.id; c.seat = s; c.epoch++; this.tell(c.id, 'enter', c.epoch, c.veh, s); }

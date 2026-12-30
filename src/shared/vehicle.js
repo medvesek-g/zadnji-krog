@@ -19,7 +19,7 @@ export function stepVehicle(W, v, inp, dt) {
   v.st += (clamp(inp.steer || 0, -1, 1) - v.st) * Math.min(1, dt * 7);
   if (t.boat) {
     const depth = -T.h(v.x, v.z), ahead = -T.h(v.x + fx * 3 * Math.sign(fs || 1), v.z + fz * 3 * Math.sign(fs || 1)), wet = depth > 0.45;
-    fs += thr * t.acc * (thr > 0 ? 1 - fs / t.max : 0.5) * dt * (wet ? 1 : 0.25); fs *= Math.exp(-dt * (wet ? 0.35 : 3)); ls *= Math.exp(-dt * 1.8);
+    const sg = Math.sign(thr) || 1, to = -T.h(v.x + fx * 3 * sg, v.z + fz * 3 * sg), go = to > 0.3 ? 1 : to > depth + 0.05 ? 0.7 : 0; fs += thr * t.acc * (thr > 0 ? 1 - fs / t.max : 0.5) * dt * go * (wet ? 1 : 1.6); fs *= Math.exp(-dt * (wet ? 0.35 : 3)); ls *= Math.exp(-dt * 1.8);
     v.yaw += v.st * t.steer * clamp(fs / 8, -1, 1) * 1.6 * dt; if (ahead < 0.3 && Math.abs(fs) > 1) fs *= Math.exp(-dt * 6);
     const gx = -Math.sin(v.yaw), gz = -Math.cos(v.yaw); v.vx = gx * fs + -gz * ls; v.vz = gz * fs + gx * ls;
     impact = moveBody(W, v, t, dt); const g = T.h(v.x, v.z); v.y += (Math.max(-0.35, g - 0.05) - v.y) * Math.min(1, dt * 5); v.pitch += (clamp(fs * 0.012, -0.1, 0.18) - v.pitch) * dt * 3; v.roll += (-v.st * clamp(fs / 20, -1, 1) * 0.25 - v.roll) * dt * 3; v.sp = v.vx * -Math.sin(v.yaw) + v.vz * -Math.cos(v.yaw);
@@ -61,11 +61,20 @@ function moveBody(W, v, t, dt) {
       const ex = col._push.x - px, ez = col._push.z - pz, l = Math.hypot(ex, ez); if (l < 1e-5) continue; x += ex; z += ez; const nx = ex / l, nz = ez / l, vn = v.vx * nx + v.vz * nz;
       if (vn < 0) { imp = Math.max(imp, -vn); v.vx -= nx * vn * 1.25; v.vz -= nz * vn * 1.25; if (o) v.yaw += clamp((fx * nz - fz * nx) * Math.sign(o) * -vn * 0.012, -0.05, 0.05); }
     }
+    if (W.vehs) for (const w of W.vehs) { if (w === v || w.id === v.id || Math.abs(w.x - x) > 5.5 || Math.abs(w.z - z) > 5.5) continue; for (const o of t.bike ? [0.45, -0.45] : [off, 0, -off]) { const p = pushVehicle(w, x + fx * o, z + fz * o, r, v.y + 0.3, v.y + t.h); if (!p) continue; const d = Math.min(p.d, 0.4); x += p.nx * d; z += p.nz * d; const vn = v.vx * p.nx + v.vz * p.nz; if (vn < 0) { imp = Math.max(imp, -vn); v.vx -= p.nx * vn * 1.2; v.vz -= p.nz * vn * 1.2; } } }
     v.x = clamp(x, -1190, 1190); v.z = clamp(z, -1190, 1190);
   }
   return imp;
 }
 export function seatPos(v, i, out = {}) { const s = VTYPES[v.k].seats[i] || VTYPES[v.k].seats[0], c = Math.cos(v.yaw), n = Math.sin(v.yaw); out.x = v.x + s[0] * c + s[2] * n; out.z = v.z - s[0] * n + s[2] * c; out.y = v.y + s[1] + Math.sin(v.pitch) * -s[2]; return out; }
+// izriv kroga iz tlorisa vozila; vrne {x,z,nx,nz,tx,tz} ali null
+const _pv = { x: 0, z: 0, nx: 0, nz: 0, tx: 0, tz: 0 };
+export function pushVehicle(v, x, z, r, y0, y1) {
+  const t = VTYPES[v.k]; if (Math.abs(x - v.x) > 4.2 || Math.abs(z - v.z) > 4.2 || y0 > v.y + t.h * 0.72 || y1 < v.y + 0.15) return null;
+  const c = Math.cos(v.yaw), s = Math.sin(v.yaw), dx = x - v.x, dz = z - v.z, lx = dx * c - dz * s, lz = dx * s + dz * c, ox = t.hw + r - Math.abs(lx), oz = t.hl + r - Math.abs(lz); if (ox <= 0 || oz <= 0) return null;
+  let nx = 0, nz = 0, d; if (ox < oz) { nx = Math.sign(lx) || 1; d = ox; } else { nz = Math.sign(lz) || 1; d = oz; } const tx = nz ? Math.sign(lx) || 1 : 0, tz = nx ? Math.sign(lz) || 1 : 0;
+  _pv.nx = nx * c + nz * s; _pv.nz = -nx * s + nz * c; _pv.tx = tx * c + tz * s; _pv.tz = -tx * s + tz * c; _pv.x = x + _pv.nx * d; _pv.z = z + _pv.nz * d; _pv.d = d; return _pv;
+}
 export function rayVehicle(v, ox, oy, oz, dx, dy, dz, max) { // OBB (samo yaw)
   const t = VTYPES[v.k], c = Math.cos(v.yaw), s = Math.sin(v.yaw), ax = ox - v.x, az = oz - v.z, lx = ax * c - az * s, lz = ax * s + az * c, vx = dx * c - dz * s, vz = dx * s + dz * c, ly = oy - v.y; let t0 = 0, t1 = max;
   for (const [o, d, lo, hi] of [[lx, vx, -t.hw, t.hw], [ly, dy, 0.25, t.h * 0.62], [lz, vz, -t.hl, t.hl]]) { if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) return -1; continue; } let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const m = a; a = b; b = m; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return -1; }

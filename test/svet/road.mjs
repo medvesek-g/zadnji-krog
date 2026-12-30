@@ -1,0 +1,24 @@
+import { W, over, T, col } from './lib.mjs'; import { VTYPES } from '../../src/shared/vehicle.js'; import { writeFileSync } from 'fs';
+const roads = [...T.roads.map((r, i) => ({ ...r, id: 'R' + i })), ...W.streets.map((r, i) => ({ ...r, id: 'S' + i }))];
+const rw = W.runway; if (rw) { const c = Math.cos(rw.a), s = Math.sin(rw.a), at = (u, v) => [rw.x + u * c + v * s, rw.z - u * s + v * c], pts = []; for (let u = -rw.hw; u <= rw.hw; u += 4) pts.push(at(u, rw.v)); roads.push({ id: 'steza', t: 'a', w: rw.hd * 2, pts }); }
+const G = 16, grid = new Map(); for (const r of roads) for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1], sg = { a, b, w: r.w, id: r.id, t: r.t }; for (let x = Math.floor((Math.min(a[0], b[0]) - 20) / G); x <= Math.floor((Math.max(a[0], b[0]) + 20) / G); x++) for (let z = Math.floor((Math.min(a[1], b[1]) - 20) / G); z <= Math.floor((Math.max(a[1], b[1]) + 20) / G); z++) { const k = x + ',' + z; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(sg); } }
+const segs = (x, z, R) => { const s = new Set(); for (let i = Math.floor((x - R) / G); i <= Math.floor((x + R) / G); i++) for (let j = Math.floor((z - R) / G); j <= Math.floor((z + R) / G); j++) for (const q of grid.get(i + ',' + j) || []) s.add(q); return s; };
+const ps = (px, pz, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t); };
+// razdalja daljica - pravokotnik (v lokalnih koordinatah)
+const srect = (a, b, r) => { const [x0, z0, x1, z1] = r; for (let i = 0; i <= 40; i++) { const x = a[0] + (b[0] - a[0]) * i / 40, z = a[1] + (b[1] - a[1]) * i / 40; if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return 0; } const pr = (p) => Math.hypot(Math.max(x0 - p[0], 0, p[0] - x1), Math.max(z0 - p[1], 0, p[1] - z1)); return Math.min(pr(a), pr(b), ps(x0, z0, a, b), ps(x1, z0, a, b), ps(x0, z1, a, b), ps(x1, z1, a, b)); };
+// shapes: {rect:[..], frame:{x,z,c,s}} ali {circ:[x,z,r]}
+const clear = (shapes, x, z, R) => { let best = null; for (const sg of segs(x, z, R + 14)) { for (const sh of shapes) { let d; if (sh.circ) d = ps(sh.circ[0], sh.circ[1], sg.a, sg.b) - sh.circ[2]; else { const f = sh.f, L = (p) => { const dx = p[0] - f.x, dz = p[1] - f.z; return [dx * f.c - dz * f.s, dx * f.s + dz * f.c]; }; d = srect(L(sg.a), L(sg.b), sh.rect); } const cl = d - sg.w / 2; if (!best || cl < best.cl) best = { cl, axis: d, w: sg.w, road: sg.id, rt: sg.t }; } } return best; };
+const found = [];
+const rep = (kind, x, z, r, extra) => { if (!r || r.cl > 0.5) return; found.push({ kind, x: +x.toFixed(1), z: +z.toFixed(1), prodor: +(-r.cl).toFixed(2), odOsi: +Math.max(0, r.axis).toFixed(2), sirina: r.w, road: r.road, rt: r.rt, ...extra }); };
+for (const p of W.placements) { if (p.type === 'bridge' || p.prefab.deck) continue; const sh = [];
+  for (const b of p.prefab.boxes) if (b[4] > 0.12 && b[1] < 2.2) sh.push({ rect: [b[0], b[2], b[3], b[5]], f: p });
+  for (const c of p.prefab.cyls) if (c[4] > 0.12 && c[3] < 2.2) sh.push({ circ: [p.x + c[0] * p.c + c[1] * p.s, p.z - c[0] * p.s + c[1] * p.c, c[2]] });
+  if (!sh.length) continue; const R = Math.hypot(...p.prefab.size) / 2; rep(p.type, p.x, p.z, clear(sh, p.x, p.z, R), { place: p.place }); }
+for (const t of W.trees) { const tr = (t.t === 0 ? 0.26 : t.t === 1 ? 0.32 : 0.2) * t.s, cr = (t.t === 0 ? 2.6 : t.t === 3 ? 1.2 : 3.4) * t.s; const r = clear([{ circ: [t.x, t.z, tr] }], t.x, t.z, 6); rep('drevo-deblo', t.x, t.z, r); if (r && r.cl > 0.5 && r.cl - cr + tr < -1) found.push({ kind: 'drevo-krosnja', x: +t.x.toFixed(1), z: +t.z.toFixed(1), prodor: +(cr - tr - r.cl).toFixed(2), odOsi: +r.axis.toFixed(2), sirina: r.w, road: r.road }); }
+for (const b of W.bushes) rep('grm', b.x, b.z, clear([{ circ: [b.x, b.z, 0.9 * b.s] }], b.x, b.z, 4));
+for (const q of W.rocks) rep('skala', q.x, q.z, clear([{ circ: [q.x, q.z, 0.82 * q.s] }], q.x, q.z, 5));
+for (const v of W.vehicles) { if (v.k === 'boat') continue; const f = { x: v.x, z: v.z, c: Math.cos(v.yaw), s: Math.sin(v.yaw) }; rep('vozilo(spawn)', v.x, v.z, clear([{ rect: [-0.95, -2.1, 0.95, 2.1], f }], v.x, v.z, 3)); }
+writeFileSync('road.json', JSON.stringify(found));
+console.log('segmentnih cest', T.roads.length, 'ulic', W.streets.length, 'steza', !!rw);
+const by = {}; for (const f of found) { const c = f.odOsi < 1 ? 'naOsi' : f.prodor > 0.5 ? 'naVozišču' : f.prodor > 0 ? 'robNotri' : 'obRobu'; (by[f.kind] ||= {}); (by[f.kind][c] ||= []).push(f); }
+for (const [k, v] of Object.entries(by)) { console.log(k, Object.entries(v).map(([c, l]) => c + ':' + l.length).join(' ')); for (const [c, l] of Object.entries(v)) if (c !== 'obRobu') console.log('    ', c, l.sort((a, b) => b.prodor - a.prodor).slice(0, 6).map((f) => `(${f.x},${f.z}) p=${f.prodor} os=${f.odOsi} ${f.road}/${f.sirina}${f.rt === 'd' ? 'd' : ''}`).join('; ')); }

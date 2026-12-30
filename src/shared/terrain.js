@@ -99,6 +99,8 @@ export function buildTerrain(extraFlats = []) {
       for (let i = 1; i < n - 1; i++) { const cur = h[i]; h[i] = fix[i] !== null ? fix[i] : (prev + cur * 1.2 + h[i + 1]) / 3.2; prev = cur; }
       h[0] = h0; h[n - 1] = h1;
     }
+    // omeji naklon, da cesta nikjer ne pade čez skalo
+    { const S = r.t === 'a' ? 0.26 : 0.34, dl = pts.map((p, i) => (i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) * S : 0)); for (let it = 0; it < 300; it++) { let ch = 0; const f = (i) => { if (fix[i] !== null) return; const hi = Math.min(h[i - 1] + dl[i], h[i + 1] + dl[i + 1]), lo = Math.max(h[i - 1] - dl[i], h[i + 1] - dl[i + 1]), v = lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, h[i])); if (Math.abs(v - h[i]) > 0.002) { h[i] = v; ch = 1; } }; for (let i = 1; i < n - 1; i++) f(i); for (let i = n - 2; i > 0; i--) f(i); if (!ch) break; } }
     roads.push({ w: r.w, t: r.t, pts, h });
     for (let i = 0; i < n; i++) {
       const [px, pz] = pts[i], br = onBridge(px, pz, -5);
@@ -117,7 +119,14 @@ export function buildTerrain(extraFlats = []) {
     const hw = roadW[k] / 2, t = smooth(hw + 18, hw + 3, roadD[k]);
     H[k] = lerp(H[k], roadH[k], t);
   }
-  const T = makeTerrain(H, roads); T.level = applyFlat; return T;
+  const T = makeTerrain(H, roads); T.level = applyFlat;
+  // ulica s prevelikim naklonom: omeji profil in ga vreži v teren
+  T.grade = (pts, w, S) => {
+    const n = pts.length, h = pts.map((p) => T.h(p[0], p[1])); let ch = 0; for (let it = 0; it < 200; it++) { let c = 0; for (let i = 1; i < n - 1; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) * S, hi = Math.min(h[i - 1], h[i + 1]) + d, lo = Math.max(h[i - 1], h[i + 1]) - d, v = lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, h[i])); if (Math.abs(v - h[i]) > 0.01) { h[i] = v; c = 1; if (Math.abs(v - T.h(pts[i][0], pts[i][1])) > 0.15) ch = 1; } } if (!c) break; } if (!ch) return 0;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const R = w / 2 + 11;
+    for (let j = Math.max(0, Math.floor((z0 - R + HALF) / CELL)); j <= Math.min(N - 1, Math.ceil((z1 + R + HALF) / CELL)); j++) for (let i = Math.max(0, Math.floor((x0 - R + HALF) / CELL)); i <= Math.min(N - 1, Math.ceil((x1 + R + HALF) / CELL)); i++) { const x = i * CELL - HALF, z = j * CELL - HALF; let b = 1e9, bh = 0; for (let k = 0; k < n - 1; k++) { const [ax, az] = pts[k], vx = pts[k + 1][0] - ax, vz = pts[k + 1][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1))), d = Math.hypot(ax + vx * t - x, az + vz * t - z); if (d < b) { b = d; bh = lerp(h[k], h[k + 1], t); } } if (b < R) { const k = j * N + i; H[k] = lerp(H[k], bh, smooth(R, w / 2 + 2, b)); } }
+    return 1;
+  }; return T;
 }
 
 function sample(H, x, z) {

@@ -1,6 +1,7 @@
 // Gibanje lika: valj proti svetu. Uporabljata ga igralčev odjemalec in boti pri gostitelju.
 import { SEA } from './mapdef.js';
 import { clamp } from './rng.js';
+import { pushVehicle } from './vehicle.js';
 export const PR = 0.32, STEP = 0.48, GRAV = 18, JUMP = 5.7;
 export const HEIGHT = [1.8, 1.25, 0.62];     // stoje, čepe, leže
 export const EYE = [1.64, 1.08, 0.36];
@@ -12,7 +13,7 @@ export function inWater(W, x, z, y) { return W.terrain.h(x, z) < SEA - 1.25 && y
 // wx, wz: želena hitrost v svetu. Vrne hitrost pristanka (če je pristal), sicer 0
 export function stepChar(W, c, wx, wz, jump, dt) {
   const col = W.col, T = W.terrain, h = HEIGHT[c.stance]; let land = 0;
-  if (c.vault) { stepVault(c, dt); return 0; }
+  if (c.vault) { stepVault(W, c, dt); return 0; }
   const swim = c.water;
   const acc = c.ground || swim ? 1 - Math.exp(-dt * (swim ? 4 : 12)) : 1 - Math.exp(-dt * 1.2);
   c.vx += (wx - c.vx) * acc; c.vz += (wz - c.vz) * acc;
@@ -21,6 +22,7 @@ export function stepChar(W, c, wx, wz, jump, dt) {
   const stepUp = c.ground || swim ? STEP : 0.22;
   for (let i = 0; i < n; i++) {
     const ox = c.x, oz = c.z; let x = ox + sx, z = oz + sz;
+    if (W.vehs) for (const v of W.vehs) { const p = pushVehicle(v, x, z, PR, c.y, c.y + h); if (!p) continue; const d = Math.min(p.d, 0.16); x += p.nx * d; z += p.nz * d; if (!c.human) { const lost = Math.max(0, -(sx * p.nx + sz * p.nz)); x += p.tx * lost; z += p.tz * lost; } } // boti obidejo vozilo
     for (let k = 0; k < 3; k++) { if (!col.pushOut(x, z, PR, c.y + stepUp, c.y + h)) break; x = col._push.x; z = col._push.z; if (k === 2 && col.pushOut(x, z, PR - 0.03, c.y + stepUp, c.y + h)) { x = ox; z = oz; } }
     x = clamp(x, -1190, 1190); z = clamp(z, -1190, 1190);
     if (c.ground) {
@@ -45,7 +47,7 @@ export function stepChar(W, c, wx, wz, jump, dt) {
     if (c.vy > 0) { const ce = col.ceiling(c.x, c.z, 0.2, c.y + h - 0.1, y + h + 0.05); if (ce < y + h) { y = Math.max(c.y, ce - h - 0.01); c.vy = 0; } }
     const g = Math.max(th, col.support(c.x, c.z, 0.22, c.y + 0.25));
     if (th < SEA - 1.25 && y <= SWIM_Y && g < SWIM_Y) { c.water = true; c.y = Math.min(c.y, SWIM_Y + 0.2); land = 0; c.vy = 0; return 0; }
-    if (y <= g) { y = g; land = -c.vy; c.vy = 0; c.ground = true; }
+    if (y <= g) { y = g; land = -c.vy; c.vy = 0; c.ground = true; duck(W, c, y); }
     c.y = y;
   } else if (T.h(c.x, c.z) >= c.y - 0.02) { // drsenje po prestrmem pobočju
     const n = T.normal(c.x, c.z); if (n.y < 0.6) { const k = (0.6 - n.y) * 30 * dt; c.vx += n.x * k * 4; c.vz += n.z * k * 4; }
@@ -74,11 +76,13 @@ export function tryVault(W, c, dx, dz) {
   c.vault = { t: 0, d: 0.34 + (top - c.y) * 0.24, x0: c.x, y0: c.y, z0: c.z, x1: qx, y1: top + 0.05, z1: qz, x2: ex, y2: ey, z2: ez };
   c.vx = c.vz = c.vy = 0; c.ground = false; if (c.stance === 2) c.stance = 1; return true;
 }
-function stepVault(c, dt) {
+// pod nizkim stropom se lik sam skloni
+function duck(W, c, y) { if (c.stance === 0 && W.col.ceiling(c.x, c.z, 0.2, y + 1.0, y + HEIGHT[0]) < y + HEIGHT[0] - 0.02) c.stance = 1; }
+function stepVault(W, c, dt) {
   const v = c.vault; v.t += dt; const t = Math.min(1, v.t / v.d);
   if (t < 0.55) { const k = t / 0.55, ks = k * k * (3 - 2 * k); c.y = v.y0 + (v.y1 - v.y0) * Math.min(1, ks * 1.15); const kh = k * k; c.x = v.x0 + (v.x1 - v.x0) * kh; c.z = v.z0 + (v.z1 - v.z0) * kh; }
   else { const k = (t - 0.55) / 0.45; c.x = v.x1 + (v.x2 - v.x1) * k; c.z = v.z1 + (v.z2 - v.z1) * k; c.y = v.y1 + (v.y2 - v.y1) * k * k; }
-  if (t >= 1) { c.vault = null; c.ground = false; c.vy = -1; }
+  if (t >= 1) { c.vault = null; c.ground = false; c.vy = -1; duck(W, c, c.y); }
 }
 export const fallDamage = (v) => (v > 13 ? (v - 13) * 9.5 : 0);
 
