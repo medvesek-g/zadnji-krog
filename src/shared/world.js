@@ -43,7 +43,7 @@ export function buildWorld() {
   const occHit = (q) => { const r = Math.hypot(q.hw, q.hd), seen = new Set(); for (let i = Math.floor((q.x - r) / 32); i <= Math.floor((q.x + r) / 32); i++) for (let j = Math.floor((q.z - r) / 32); j <= Math.floor((q.z + r) / 32); j++) { const l = occCells.get(i * 1000 + j); if (l) for (const o of l) if (!seen.has(o)) { seen.add(o); if (obbOverlap(q, o)) return o; } } return null; };
   W.occHit = occHit;
 
-  let place = null;
+  let place = null; const outs = [], doorFree = (x, z, r) => !outs.some((o) => Math.hypot(o[0] - x, o[1] - z) < r);
   const rejected = (W.rejected = []);
   function add(type, variant, x, z, yaw, o = {}) {
     const p = getPrefab(type, variant), pad = o.pad ?? (p.big ? 1.6 : 0.15);
@@ -54,7 +54,7 @@ export function buildWorld() {
     }
     { const e = o.pad !== undefined && o.pad < 0 ? -0.04 : p.big ? 0.8 : 0.05; if (!o.noocc) occAdd({ ...q, hw: q.hw - pad + e, hd: q.hd - pad + e }); }
     const pl = { id: W.placements.length, prefab: p, type, variant, x, y: o.y ?? T.h(x, z) + (o.dy || 0), z, yaw, c: Math.cos(yaw), s: Math.sin(yaw), place: o.place || place };
-    W.placements.push(pl);
+    W.placements.push(pl); if (p.big) for (const n of p.nodes) if (n.out) outs.push([x + n.x * pl.c + n.z * pl.s, z - n.x * pl.s + n.z * pl.c]);
     return pl;
   }
   // lokalni koordinatni sistem lokacije
@@ -104,16 +104,60 @@ export function buildWorld() {
   place = null;
   for (const b of BRIDGES) add('bridge', 0, b.x, b.z, b.a, { y: b.y, road: 1, force: 1 });
 
-  // ---- mesto
-  town('city', [-115, -44, 42, 112], [-108, -32, 42, 112], [
-    ['houses', 'row', 'yard', 'row', 'houses'],
-    ['row', 'apt', 'police', 'shops', 'apt'],
-    ['shops', 'row', 'square', 'apt', 'row'],
-    ['apt', 'park', 'row', 'apt', 'shops'],
-    ['houses', 'shops', 'apt', 'houses', 'yard'],
-  ], 8);
-  // ---- Lipnica
-  town('lip', [-42, 38], [-38, 32], [['houses', 'shops', 'houses'], ['row', 'apt', 'police'], ['houses', 'row', 'yard']]);
+  // ---- naselji po satelitskih posnetkih: točke v slikovnih pikah, K = metrov na piko
+  const RED = 120, DRK = 240, PNK = 360, GRY = 480, COL = { r: RED, d: DRK, p: PNK, g: GRY };
+  const near = (x, z) => { let m = 99, q = null; const ci = Math.floor((x + HALF) / 16), cj = Math.floor((z + HALF) / 16); for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) { const l = roadCells.get(rk(i, j)); if (l) for (const p of l) { const d = Math.hypot(p[0] - x, p[1] - z) - p[2]; if (d < m) { m = d; q = p; } } } return q; };
+  function photo(id, cx, cy, K) {
+    enter(id); const U = (x) => (x - cx) * K, V = (y) => (y - cy) * K, W2 = (x, y) => L.at(U(x), V(y));
+    const path = (w, pts, t = 'a', lamps = 1) => { const q = []; for (let i = 0; i < pts.length - 1; i++) { const a = W2(...pts[i]), b = W2(...pts[i + 1]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = i ? 1 : 0; k <= n; k++) q.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); } addRoadPts(q, w); W.streets.push({ w, t, pts: q, lamps }); };
+    const lampsAll = () => { for (const s of W.streets) if (s.lamps) for (let i = 6; i < s.pts.length - 4; i += 13) { const [x, z] = s.pts[i], n = s.pts[i + 1], dx = n[0] - x, dz = n[1] - z, l = Math.hypot(dx, dz) || 1, o = s.w / 2 + 1.1; add('lamp', 0, x - (dz / l) * o, z + (dx / l) * o, Math.atan2(dz, -dx)); } };
+    // stavba s popravkom: če ne gre točno na mesto, jo premakni za nekaj metrov
+    const bld = (t, v, x, y, yaw, o = {}) => { const m = rejected.length; let [wx, wz] = W2(x, y); for (let k = 0; k < 41; k++) { const a = k * 2.4, d = k * 0.17, px = wx + Math.sin(a) * d, pz = wz + Math.cos(a) * d; let w = yaw; if (w === undefined) { const q = near(px, pz); w = q ? Math.atan2(q[0] - px, q[1] - pz) : 0; if (o.snap) w = Math.round(w / (PI / 2)) * (PI / 2); } const p = add(t, v, px, pz, w, { y: L.f.h, ...o }); if (p) { rejected.length = m; return p; } } rejected.length = m + 1; return null; };
+    const garden = (p) => { const s = Math.max(...p.prefab.size) / 2; for (let k = 0; k < 5; k++) { const a = R.range(0, 6.28), d = s + R.range(2.5, 7), t = R.pick(['tree', 'tree', 'tree', 'hedge4', 'fence4', 'wreck', 'pallets', 'bench', 'crates']); const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (t === 'tree') (W.garden ||= []).push([x, z]); else if (doorFree(x, z, 3.4)) add(t, R.int(0, 5), x, z, t === 'wreck' ? p.yaw + PI / 2 : p.yaw + R.pick([0, PI / 2])); } };
+    const homes = (list, snap) => { for (const [x, y, c, t] of list) { const ty = t || (R() < 0.68 ? 'house2' : 'cottage'), p = bld(ty, ty === 'house2' ? COL[c] + (c === 'g' && R() < 0.5 ? 3 : R.pick([0, 1])) : ty === 'cottage' ? COL[c] + R.int(0, 1) : R.int(0, 1), x, y, undefined, { snap, pad: 0.9 }); if (p) garden(p); } };
+    const trees = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const [x, z] = W2(R.range(x0, x1), R.range(y0, y1)); (W.garden ||= []).push([x, z]); } };
+    const spad = (x0, y0, x1, y1, ch = 2, v = 0.95) => pad(U((x0 + x1) / 2), V((y0 + y1) / 2), ((x1 - x0) / 2) * K, ((y1 - y0) / 2) * K, ch, v);
+    return { U, V, W2, path, bld, homes, trees, spad, lampsAll, item: (t, v, x, y, yaw = 0, o) => { const [a, b] = W2(x, y); return add(t, v, a, b, yaw, o); } };
+  }
+  // ---- Bežigrad: soseska med Ulico prvoborcev, Rodičevo in Gogalovo ulico (merilo 1:1)
+  { const B = photo('city', 540, 690, 0.287), H = PI / 2;
+    B.path(7, [[0, 160], [70, 141], [240, 143], [420, 150], [800, 163], [854, 163]]); B.path(6, [[930, 164], [1079, 165]]); B.path(6, [[232, 4], [231, 143]]); B.path(7, [[855, 10], [852, 160], [842, 340], [832, 400], [836, 600], [834, 945], [830, 1060], [827, 1150], [818, 1396]]);
+    B.path(7, [[0, 333], [410, 344], [560, 344], [840, 357], [1079, 365]]); B.path(7, [[409, 344], [402, 570], [400, 700], [395, 1044]]); B.path(5.5, [[0, 685], [145, 688], [400, 700]]); B.path(5, [[137, 458], [145, 688], [140, 785], [156, 803], [195, 805]]); B.path(5, [[278, 558], [402, 570]], 'a', 0); B.path(5, [[308, 815], [398, 817]], 'a', 0);
+    B.path(5, [[765, 354], [765, 410], [771, 468], [790, 490], [834, 495]]); B.path(6, [[645, 940], [833, 943], [1079, 948]]); B.path(7, [[0, 1020], [228, 1036], [400, 1045], [830, 1063], [1079, 1067]]); B.path(6, [[228, 1036], [230, 1118], [246, 1135], [600, 1146], [826, 1153]]); B.path(6, [[823, 1295], [1079, 1303]]); B.path(6, [[0, 1356], [410, 1366], [818, 1380]]);
+    B.path(5, [[1079, 480], [1046, 485], [1033, 520], [1035, 610], [1050, 630], [1079, 633]], 'a', 0); B.path(5, [[836, 1066], [834, 1063]], 'a', 0);
+    // šolski sklop: zahodno krilo, osrednji del, južno krilo, vzhodna stavba, dvorana, igrišča
+    const o = { force: 0, pad: 0.05 }; B.spad(432, 600, 832, 800, 2, 0.75); B.bld('school', 1, 462, 682, -H, o); B.bld('school', 2, 566, 672, PI, o); B.bld('school', 1, 540, 800, 0, o); B.bld('halls', 0, 745, 568, 0, o); B.bld('school', 2, 735, 752, 0, o); B.bld('hq', 0, 725, 692, PI, o);
+    B.item('court', 0, 559, 573, 0, { road: 1, pad: 0 }); B.item('court', 1, 632.5, 590, 0, { road: 1, pad: 0 }); for (const x of [470, 500, 580, 610]) B.item('bench', 0, x, 738, 0); B.item('monument', 0, 540, 736, 0); for (const [x, y] of [[640, 820], [700, 822], [770, 822], [640, 700], [820, 650]]) B.item('lamp', 0, x, y, 0);
+    for (let i = 0; i < 9; i++) { const [x, z] = B.W2(436 + i * 14, 838); add('hedge4', 0, x, z, 0); } B.trees(655, 828, 822, 850, 14); B.trees(425, 850, 455, 890, 5); B.trees(555, 895, 822, 925, 18); for (let i = 0; i < 5; i++) B.item('bench', 0, 480 + i * 60, 868, R.range(-0.5, 0.5)); B.item('swing', 0, 520, 885, 0.2); B.item('slide', 0, 600, 878, 0.6);
+    // vzhod: dolga hala in bela šola
+    B.spad(862, 640, 1000, 935, 2, 0.8); B.bld('halls', 1, 941, 622, PI, o); B.bld('halls', 1, 941, 775, 0, o); for (let i = 0; i < 6; i++) B.item(R.pick(['wreck', 'truckw', 'wreck', 'crates']), R.int(0, 5), 872 + i * 22, 890, H); B.bld('school', 3, 917, 256, -H, o); B.bld('school', 3, 1012, 212, 0, o); B.spad(945, 240, 1079, 330, 2, 0.6); B.item('swing', 0, 985, 290, 0.3); B.item('slide', 0, 1015, 300, 1); B.item('swing', 0, 1050, 280, 1.4);
+    // bloki na severu
+    for (const [x, y, w] of [[345, 28, 0], [417, 29, 0], [489, 30, 0], [561, 31, 0], [636, 32, 0], [708, 33, 0], [108, 24, 0], [180, 25, 0], [34, 24, 0], [276, 92, H], [772, 92, -H], [935, 92, -H], [1000, 32, 0], [1045, 108, 0]]) B.bld('apartment', R.int(0, 5), x, y, w, { pad: 1.1 }); B.trees(310, 55, 735, 112, 34); B.trees(10, 55, 215, 125, 18); B.trees(815, 60, 900, 330, 22); for (let i = 0; i < 9; i++) B.item('wreck', R.int(0, 3), 330 + i * 48 + R.range(-6, 6), 129, R.pick([0, PI]) + H);
+    // park
+    B.spad(85, 183, 155, 230, 2, 0.9); B.item('monument', 0, 120, 206, 0); B.spad(370, 195, 405, 275, 2, 0.9); B.spad(438, 220, 610, 285, 2, 0.7); B.spad(640, 200, 680, 275, 2, 0.8); B.spad(708, 205, 740, 270, 2, 0.8); B.item('swing', 0, 658, 220, 0.1); B.item('slide', 0, 660, 250, 1.6); B.item('swing', 0, 724, 235, 1.5); B.item('fountain', 0, 525, 252, 0); for (const [x, y, a] of [[460, 235, 0], [495, 275, PI], [560, 275, PI], [590, 235, -1.5], [385, 210, 1.5], [385, 255, 1.5], [100, 190, 0], [140, 222, PI]]) B.item('bench', 0, x, y, a); B.item('shed', 0, 453, 262, H, { y: L.f.h });
+    B.trees(5, 235, 420, 322, 62); B.trees(420, 292, 830, 326, 40); B.trees(160, 168, 840, 196, 40); B.trees(255, 170, 320, 230, 10); B.trees(612, 200, 640, 280, 7); B.trees(684, 200, 706, 280, 6); B.trees(742, 200, 775, 300, 8); B.trees(0, 180, 60, 235, 9);
+    // trgovine in hiše
+    B.bld('shop', 10, 365, 655, H, { pad: 0.6 }); B.bld('shop', 2, 545, 385, PI, { pad: 0.6 }); B.bld('shop', 11, 870, 1180, -H, { pad: 0.6 }); B.bld('shop', 4, 797, 1098, PI, { pad: 0.6 });
+    B.homes([[22, 378, 'd'], [80, 378, 'p'], [122, 378, 'r'], [220, 392, 'r'], [285, 378, 'p'], [362, 380, 'p'], [473, 383, 'p'], [637, 385, 'p'], [598, 440, 'd', 'shed'], [655, 432, 'p', 'shed'], [727, 388, 'r'], [803, 390, 'r'], [885, 395, 'r'], [938, 405, 'd'], [1005, 400, 'g'], [1055, 402, 'd'],
+      [22, 468, 'r'], [100, 455, 'r'], [90, 502, 'g'], [205, 468, 'r'], [272, 478, 'g'], [366, 508, 'p'], [472, 478, 'p'], [468, 538, 'd'], [680, 478, 'r'], [735, 478, 'r'], [810, 440, 'd'], [990, 488, 'd'], [18, 595, 'r'], [88, 590, 'r'], [200, 590, 'g'], [285, 602, 'd'], [370, 598, 'p'], [60, 650, 'p'], [230, 652, 'g', 'shed'],
+      [22, 722, 'r'], [95, 750, 'g'], [203, 728, 'r'], [272, 752, 'd'], [350, 735, 'g'], [18, 820, 'r'], [88, 820, 'p'], [180, 838, 'g'], [262, 848, 'r'], [362, 850, 'r'], [18, 945, 'r'], [72, 940, 'g'], [118, 982, 'r'], [185, 948, 'r'], [262, 975, 'd'], [350, 962, 'd'], [455, 975, 'r', 'shed'], [495, 980, 'p'], [540, 958, 'd'], [592, 982, 'p'], [673, 978, 'g'], [765, 980, 'g'], [890, 980, 'r'], [935, 980, 'r'], [1030, 982, 'r'],
+      [18, 1082, 'r'], [75, 1078, 'r'], [158, 1082, 'g'], [282, 1085, 'p'], [352, 1088, 'g'], [437, 1094, 'r'], [508, 1096, 'g'], [565, 1098, 'p'], [640, 1100, 'd'], [725, 1106, 'r'], [905, 1105, 'g'], [965, 1100, 'r'], [1040, 1105, 'd'], [1050, 1025, 'r'], [905, 1025, 'g'], [30, 1165, 'd'], [90, 1200, 'p'], [190, 1172, 'r'], [310, 1180, 'p'], [365, 1178, 'd'], [470, 1185, 'p'], [525, 1180, 'p'], [640, 1188, 'd'], [700, 1190, 'r'], [775, 1194, 'r'], [960, 1190, 'g'], [1030, 1185, 'd'],
+      [65, 1300, 'p'], [148, 1290, 'r'], [220, 1310, 'd'], [310, 1290, 'r'], [380, 1320, 'g'], [455, 1300, 'g'], [525, 1322, 'g'], [555, 1268, 'd'], [620, 1322, 'r'], [690, 1290, 'g'], [765, 1250, 'g'], [765, 1330, 'g'], [880, 1345, 'r'], [905, 1248, 'r'], [980, 1250, 'p'], [1050, 1248, 'p'], [960, 1350, 'd'], [1040, 1350, 'd']], 1);
+    B.lampsAll(); for (let i = 0; i < 14; i++) { const s = R.pick(W.streets.filter((q) => q.w > 5)), p = s.pts[R.int(3, s.pts.length - 4)], n = s.pts[s.pts.indexOf(p) + 1], a = Math.atan2(n[0] - p[0], n[1] - p[1]); add(R.pick(['barrier', 'sandbag', 'wreck']), R.int(0, 5), p[0] - Math.cos(a) * (s.w / 2 - 0.2), p[1] + Math.sin(a) * (s.w / 2 - 0.2), a + PI / 2, { road: 1 }); }
+  }
+  // ---- Dobrova pri Ljubljani: oblika cest po posnetku, hiše v pravi velikosti (merilo 0.38 m na piko)
+  { const D = photo('lip', 540, 420, 0.38);
+    D.path(7, [[450, 66], [520, 132], [600, 215], [700, 310], [790, 390], [880, 470], [960, 545], [1003, 598], [1012, 612]]); D.path(7, [[992, 648], [960, 652], [850, 640], [700, 618], [600, 616], [520, 616], [450, 625], [350, 650], [270, 685], [200, 730], [130, 784]]); { const q = [], [cx, cz] = D.W2(1022, 642); for (let i = 0; i <= 26; i++) q.push([cx + Math.sin((i / 26) * 2 * PI) * 11.5, cz + Math.cos((i / 26) * 2 * PI) * 11.5]); addRoadPts(q, 7); W.streets.push({ w: 7, t: 'a', pts: q }); add('fountain', 0, cx, cz, 0, { road: 1 }); }
+    D.path(5.5, [[42, 20 + 40], [160, 118], [250, 190], [340, 275], [375, 335], [330, 430]]); D.path(5.5, [[36, 105], [80, 125], [130, 170], [200, 260], [265, 345], [330, 430]]); D.path(6, [[330, 430], [270, 480], [180, 540], [90, 568], [30, 548]]); D.path(5.5, [[90, 568], [85, 605], [110, 660], [98, 745], [112, 790]]); D.path(6, [[330, 430], [352, 490], [390, 525], [440, 530], [490, 520], [560, 475], [600, 465], [650, 480], [700, 505], [800, 545], [900, 590], [992, 630]]);
+    D.path(6, [[655, 80], [600, 200], [570, 270], [545, 330], [510, 360], [480, 420], [430, 460], [400, 500], [370, 550], [290, 612], [215, 670]]); D.path(5, [[345, 575], [388, 640]], 'a', 0); D.path(5, [[370, 550], [420, 575], [460, 622]], 'a', 0); D.path(5, [[440, 532], [480, 575], [515, 616]], 'a', 0); D.path(6, [[742, 350], [700, 420], [690, 500], [640, 555], [580, 616]]); D.path(5, [[575, 285], [620, 370], [697, 425]], 'a', 0);
+    D.path(5, [[205, 268], [215, 390], [182, 448], [150, 462], [70, 430], [90, 370], [130, 335], [155, 345], [168, 400], [185, 440]], 'a', 0); D.path(5, [[360, 150], [400, 185], [470, 225], [495, 290], [500, 365]], 'a', 0); D.path(5, [[388, 208], [420, 255], [436, 300], [425, 345], [340, 415]], 'a', 0); D.path(5, [[888, 585], [915, 508]], 'a', 0);
+    D.bld('church', 0, 112, 512, PI / 2, { pad: 0.8 }); D.item('well', 0, 60, 520, 0); D.bld('school', 4, 520, 432, 0.52, { pad: 0.6 }); D.spad(560, 415, 600, 450, 2, 0.8); D.bld('shop', 10, 665, 372, 2.3 - 1.57 * 1.0, { pad: 0.6 }); D.spad(690, 330, 725, 385, 2, 0.8); D.bld('shop', 11, 735, 480, undefined, { pad: 0.6 }); D.bld('warehouse', 1, 800, 300, -0.85, { pad: 0.6 }); D.bld('hq', 1, 610, 520, 0.4, { pad: 0.6 }); D.bld('barn', 0, 318, 345, 0.65, { pad: 0.6 }); D.bld('barn', 1, 395, 700, 2.8, { pad: 0.6 }); D.bld('barn', 0, 560, 110, 2.2, { pad: 0.6 }); D.bld('barn', 1, 130, 225, 0.65, { pad: 0.6 });
+    D.homes([[235, 130, 'r'], [282, 180, 'g'], [320, 145, 'd'], [250, 232, 'd'], [335, 225, 'g'], [400, 262, 'd'], [385, 140, 'd'], [425, 165, 'r'], [440, 250, 'g'], [470, 190, 'd'], [525, 245, 'r'], [530, 195, 'g'], [470, 320, 'p'], [535, 295, 'g'], [610, 265, 'd'], [630, 310, 'r'], [655, 290, 'd'], [95, 310, 'd'], [125, 290, 'd'], [165, 290, 'r'], [52, 365, 'd'], [48, 412, 'g'], [118, 375, 'd'], [140, 420, 'g'], [185, 370, 'r'], [240, 395, 'd'], [285, 405, 'g'], [395, 395, 'g'], [440, 390, 'd'], [420, 430, 'd'], [590, 395, 'g'], [560, 360, 'p'], [640, 435, 'r'],
+      [125, 595, 'p'], [172, 575, 'p'], [230, 540, 'r'], [300, 525, 'g'], [300, 570, 'g'], [250, 595, 'r'], [205, 610, 'r'], [160, 630, 'r'], [200, 660, 'p'], [255, 655, 'g'], [135, 690, 'r'], [150, 740, 'd'], [185, 705, 'd'], [330, 620, 'g'], [400, 600, 'g'], [345, 535, 'g'], [430, 600, 'g'], [525, 555, 'r'], [560, 520, 'd'], [590, 585, 'g'], [555, 575, 'd'], [660, 515, 'd'], [625, 600 - 8, 'd'], [660, 580, 'd'], [700, 560, 'g'], [790, 580, 'r'], [835, 600, 'p'], [840, 540, 'd'], [870, 550, 'p'], [935, 580, 'g'], [945, 610, 'g'], [1035, 580, 'r'], [990, 555, 'g'], [770, 425, 'd'], [775, 500, 'd'], [820, 480, 'r'], [750, 390, 'd'], [850, 420, 'r'], [900, 460, 'd'], [660, 215, 'r'], [700, 270, 'g']]);
+    D.spad(860, 60, 1030, 300, 3, 1); D.spad(700, 60, 830, 230, 3, 1); D.spad(230, 720, 420, 810, 3, 1); D.spad(480, 660, 800, 720, 3, 1); D.spad(900, 340, 1040, 480, 3, 1); D.spad(30, 180, 110, 280, 3, 1); for (let i = 0; i < 18; i++) D.item('hay', 0, R.pick([R.range(870, 1020), R.range(490, 790)]), R.pick([R.range(80, 280), R.range(665, 715)]), R.range(0, 3)); D.trees(600, 725, 1040, 800, 46); D.trees(40, 130, 230, 260, 16); D.trees(420, 40, 640, 120, 14); D.trees(430, 735, 600, 800, 20);
+    for (let i = 0; i < 9; i++) D.item(R.pick(['truckw', 'wreck', 'pallets', 'hay', 'crates']), R.int(0, 5), R.range(60, 960), R.range(120, 700), R.range(0, 3));
+    { const s0 = W.streets; const keep = s0.map((q) => q.lamps); s0.forEach((q) => { if (q.lamps && q.pts[0][0] < 400) q.lamps = 0; }); D.lampsAll(); s0.forEach((q, i) => { q.lamps = keep[i]; }); }
+  }
   // ---- Brezje
   town('bre', [0], [-28, 30], [['houses', 'houses'], ['shops', 'houses'], ['houses', 'row']], 6);
   // ---- šola
@@ -192,6 +236,7 @@ export function buildWorld() {
       else if (r1 < dens + (n.y < 0.8 ? 0.14 : 0.022) && !fl) W.rocks.push({ x, y: h, z, s: 0.7 + r2 * r2 * 2.6, t: Math.floor(r3 * 3), r: r3 * 50 });
       else if (r1 < dens + 0.14) W.bushes.push({ x, y: h - 0.05, z, s: 0.7 + r2 * 0.7, r: r3 * 40 });
     }
+    for (const [x, z] of W.garden || []) { if (roadDist(x, z) < 1.6 || !doorFree(x, z, 2.4) || occHit({ x, z, a: 0, hw: 1.2, hd: 1.2 }) || W.trees.some((t) => dist2(t.x, t.z, x, z) < 2.6)) continue; const k = q(); W.trees.push({ x, y: T.h(x, z) - 0.1, z, s: 0.62 + q() * 0.42, t: k < 0.12 ? 0 : 1 + (k * 50 & 1), r: q() * 40 }); }
     for (const [px, pz, pr] of W.parks || []) for (let i = 0; i < 26; i++) { const a = q() * 6.28, d = pr * (0.5 + q() * 0.6), x = px + Math.sin(a) * d, z = pz + Math.cos(a) * d; if (roadDist(x, z) < 2 || occHit({ x, z, a: 0, hw: 0.9, hd: 0.9 }) || W.trees.some((t) => dist2(t.x, t.z, x, z) < 3.2)) continue; W.trees.push({ x, y: T.h(x, z) - 0.1, z, s: 0.8 + q() * 0.4, t: 1 + (i & 1), r: q() * 40 }); }
   }
 

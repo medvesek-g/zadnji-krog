@@ -268,11 +268,12 @@ function furnish(pb, q, y, segs, doorPts, placed, S) {
 }
 
 const WALLC = [0xe2d3b0, 0xd8b98a, 0xcfd6cf, 0xe0c0a6, 0xc7d0d8, 0xe8e2d2, 0xd9a98a, 0xbfc9ae];
+const ROOFX = [0, 0xb4493c, 0x4b4552, 0xa26d60, 0x8f8a86]; // rdeča, temna, rožnata, siva (varianta = 120*barva + oblika)
 const ROOFC = [0x9b4a34, 0x86402f, 0x6b4a3c, 0x5b5b60, 0xa65a3c];
 
 const P = {
   cottage(pb) {
-    const v = pb.variant % 3, r = pb.r, c = r.pick(WALLC), rc = r.pick(ROOFC);
+    const v = pb.variant % 3, r = pb.r, c = r.pick(WALLC), rc = ROOFX[Math.floor(pb.variant / 120)] || r.pick(ROOFC);
     const m = v === 2 ? 'wood' : 'plaster';
     if (v === 1) return plan(pb, { w: 11, d: 7.5, c: m === 'wood' ? undefined : c, ext: m, roof: { k: 'gable', c: rc }, floors: [{ rooms: [['l', -5.5, -3.75, 0.4, 3.75, 'living'], ['k', 0.4, -3.75, 5.5, -0.2, 'kitchen'], ['b', 0.4, -0.2, 5.5, 3.75, 'bed']], doors: [['l', 'S', 0.35], ['l', 'k', 0.5], ['l', 'b', 0.4], ['k', 'N', 0.6]] }] });
     plan(pb, { w: 9, d: 7.5, c: m === 'wood' ? undefined : c, ext: m, roof: { k: 'gable', c: rc }, floors: [{ rooms: [['l', -4.5, -3.75, 0.5, 3.75, 'living'], ['b', 0.5, -3.75, 4.5, 0.1, 'bed'], ['k', 0.5, 0.1, 4.5, 3.75, 'kitchen']], doors: [['l', 'S', 0.5], ['l', 'b', 0.5], ['l', 'k', 0.5], ['k', 'E', 0.5]] }] });
@@ -280,7 +281,7 @@ const P = {
     return pb;
   },
   house2(pb) {
-    const v = pb.variant % 4, r = pb.r, c = r.pick(WALLC), rc = r.pick(ROOFC), flat = v === 3, ext = v === 2 ? 'brick' : 'plaster';
+    const v = pb.variant % 4, r = pb.r, c = r.pick(WALLC), rc = ROOFX[Math.floor(pb.variant / 120)] || r.pick(ROOFC), flat = v === 3, ext = v === 2 ? 'brick' : 'plaster';
     const st = [-1.9, -4.35, '+x', 'h', 'h', '+z'];
     const fl = [
       { rooms: [['h', -5, -4.5, 5, -0.6, 'hall', 0.4, -1.7], ['l', -5, -0.6, 1.2, 4.5, 'living'], ['k', 1.2, -0.6, 5, 4.5, 'kitchen']], doors: [['h', 'l', 0.4], ['h', 'k', 0.5], ['l', 'S', 0.7], ['h', 'E', 0.75], ['l', 'k', 0.35]], stairs: [st], nowin: ['hN'] },
@@ -305,9 +306,12 @@ const P = {
     for (let i = 0; i < 2; i++) floors.push({
       rooms: [['c', -20, -1.6, 20, 1.6, 'empty', 0, 0], ['w', -3, -7.5, 3, -1.6, 'empty', 0, -3], ['n1', -20, -7.5, -11.5, -1.6, 'class'], ['n2', -11.5, -7.5, -3, -1.6, 'class'], ['n3', 3, -7.5, 11.5, -1.6, 'class'], ['n4', 11.5, -7.5, 20, -1.6, 'office'],
         ['s1', -20, 1.6, -11.5, 7.5, 'class'], ['s2', -11.5, 1.6, -3, 7.5, 'class'], ['s', -3, 1.6, 3, 7.5, i ? 'office' : 'empty'], ['s3', 3, 1.6, 11.5, 7.5, 'class'], ['s4', 11.5, 1.6, 20, 7.5, i ? 'class' : 'store']],
-      open: [['c', 'w']].concat(i ? [] : [['c', 's']]), doors: ['n1', 'n2', 'n3', 'n4', 's1', 's2', 's3', 's4'].map((n) => ['c', n, 0.5, 1.2]).concat(i ? [['c', 's', 0.5]] : [['s', 'S', 0.5, 2.2, 1], ['c', 'W', 0.5, 1.3], ['c', 'E', 0.5, 1.3]]), stairs: [st], nowin: ['wN'],
+      open: [['c', 'w']].concat(i ? [] : [['c', 's']]), doors: ['n1', 'n2', 'n3', 'n4', 's1', 's2', 's3', 's4'].map((n) => ['c', n, 0.5, 1.2]).concat(i ? [['c', 's', 0.5]] : [['s', 'S', 0.5, 2.2, 1], ['c', 'W', 0.5, 1.3], ['c', 'E', 0.5, 1.3]]), stairs: i && [1, 2, 4].includes(pb.variant % 5) ? [] : [st], nowin: ['wN'],
     });
-    return plan(pb, { w: 40, d: 15, c: 0xd9b27c, roof: { k: 'flat', ph: 0.9 }, floors, stairM: 'concrete', floor: 'tile', lootA: 17 });
+    const V = [[0xd9b27c], [0xe9dfca, 0xb98a7c], [0xe9dfca, 0x675c70], [0xf0efea], [0xeee4cc, 0xb0483a]][pb.variant % 5];
+    plan(pb, { w: 40, d: 15, c: V[0], roof: V[1] ? { k: 'gable', c: V[1], h: 3.2 } : { k: 'flat', ph: 0.9 }, floors, stairM: 'concrete', floor: 'tile', lootA: 17 });
+    if (pb.variant === 3) for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) { const x = -17.6 + i * 5; if (Math.abs(x) > 2.6) pb.box(x - 0.18, FL + k * SH + 0.2, 7.5, x + 0.18, FL + k * SH + 2.7, 7.62, 'red', { ns: 1, c: (i + k) % 3 ? 0xc8402f : 0x2f6fb0 }); }
+    return pb;
   },
   hq(pb) {
     const st = [-1.8, -5.35, '+x', 'h', 'h', '+z'], mk = (i) => ({ rooms: [['h', -4, -5.5, 4, 0, 'empty', 0, -2.1], ['w', -10, -5.5, -4, 0, 'mil'], ['e', 4, -5.5, 10, 0, 'office'], ['sw', -10, 0, -2, 5.5, 'bar'], ['s', -2, 0, 2, 5.5, 'empty'], ['se', 2, 0, 10, 5.5, i ? 'mil' : 'office']], open: [['h', 's']], doors: [['h', 'w', 0.7], ['h', 'e', 0.7], ['s', 'sw', 0.6], ['s', 'se', 0.6]].concat(i ? [] : [['s', 'S', 0.5, 1.4], ['h', 'N', 0.9]]), stairs: [st], nowin: ['hN'] });
@@ -319,8 +323,8 @@ const P = {
   shed(pb) {
     return plan(pb, { w: 5.6, d: 5, ext: 'wood', roof: { k: 'gable', m: 'corr', h: 1.3 }, floor: 'concrete', floors: [{ h: 2.6, rooms: [['a', -2.8, -2.5, 2.8, 2.5, 'store']], doors: [['a', 'S', 0.5, 1.8, 1]], nowin: ['aN'] }] });
   },
-  shop(pb) {
-    const c = pb.r.pick(WALLC);
+  shop(pb) { // 10 = trgovina z rdečim napisom, 11 = ambulanta s križem
+    const v = pb.variant, c = v >= 10 ? 0xf0ede4 : pb.r.pick(WALLC); if (v === 10) { pb.box(-6.6, 3.15, 5, 6.6, 3.95, 5.25, 'red', { ns: 1, c: 0xc62f2a }); for (let i = 0; i < 8; i++) pb.box(-3.2 + i * 0.85, 3.35, 5.25, -2.6 + i * 0.85, 3.75, 5.3, 'white', { ns: 1, lod: 1 }); } if (v === 11) { pb.box(-5.3, 2.75, 5.02, -4.9, 3.95, 5.12, 'red', { ns: 1 }); pb.box(-5.7, 3.15, 5.02, -4.5, 3.55, 5.12, 'red', { ns: 1 }); }
     return plan(pb, { w: 13, d: 10, c, roof: { k: 'flat', ph: 0.7 }, floor: 'tile', lootA: 9, win: { w: 2.0, y0: 0.8, y1: 2.4, gap: 3 }, floors: [{ rooms: [['a', -6.5, -1.5, 6.5, 5, 'shop'], ['b', -6.5, -5, 1, -1.5, 'store'], ['c', 1, -5, 6.5, -1.5, 'office']], doors: [['a', 'S', 0.5, 1.6], ['a', 'b', 0.5], ['a', 'c', 0.5], ['b', 'N', 0.5]], nowin: ['bN', 'cN'] }] });
   },
   bunker(pb) {
@@ -392,6 +396,27 @@ const P = {
     pb.lootAt(-W + 1.5, my, -4); pb.lootAt(-W + 2.2, my, 2); pb.lootAt(-W + 1.5, my, 5);
     pb.size = [26, 18]; pb.topY = FL + H; return pb;
   },
+  halls(pb) { // športna dvorana (0) in dolga hala s svetlobniki (1)
+    const g = pb.variant % 2, W = g ? 14 : 23, D = g ? 21.5 : 13, H = g ? 5.6 : 7.4, c = g ? 0xc9a398 : 0xe9e7df; pb.big = true; pb.box(-W, -2, -D, W, FL - 0.01, D, 'concrete'); pb.box(-W + 0.2, FL - 0.03, -D + 0.2, W - 0.2, FL, D - 0.2, g ? 'tile' : 'floorw', { ns: 1, lod: 1, c: g ? undefined : 0xc48a4c });
+    const o = (out) => ({ mi: 'inner', out, c }), hw = (L) => { const a = []; for (let p = -L + 3; p < L - 2; p += 4.4) a.push({ p, w: 2.6, y0: H - 2.6, y1: H - 1, win: 1 }); return a; }, dS = { p: 0, w: 3, y0: 0, y1: 2.8 }, dN = { p: g ? 6 : -14, w: 1.5, y0: 0, y1: 2.4 }, dE = { p: 6, w: 1.5, y0: 0, y1: 2.4 }, dW = { p: -6, w: 1.5, y0: 0, y1: 2.4 };
+    const cl = (l, d) => l.filter((q) => Math.abs(q.p - d.p) > q.w / 2 + d.w / 2 + 0.2);
+    pb.wall('x', D - 0.15, -W, W, FL, H, 0.3, 'plaster', [dS, ...cl(hw(W), dS)], o('+z')); pb.wall('x', -D + 0.15, -W, W, FL, H, 0.3, 'plaster', [dN, ...cl(hw(W), dN)], o('-z')); pb.wall('z', W - 0.15, -D + 0.3, D - 0.3, FL, H, 0.3, 'plaster', [dE], o('+x')); pb.wall('z', -W + 0.15, -D + 0.3, D - 0.3, FL, H, 0.3, 'plaster', [dW], o('-x'));
+    pb.gable(-W, -D, W, D, FL + H, g ? 1.6 : 1.5, g ? 'z' : 'x', 'metal', { ov: 0.3, wall: 'plaster', cw: c, c: g ? 0xb08a80 : 0xf3f1ea }); if (g) for (let z = -16; z <= 16; z += 4) for (const s of [-1, 1]) pb.box(s * 6 - 1.4, FL + H + 0.7, z - 0.6, s * 6 + 1.4, FL + H + 1.35, z + 0.6, 'white', { ns: 1 });
+    const N = (x, y, z, e) => pb.node(x, y, z, e), n = [N(0, FL, 0, { room: 1 }), N(0, FL, D), N(0, 0, D + 1.8, { out: 1 }), N(dN.p, FL, -D + 3), N(dN.p, FL, -D), N(dN.p, 0, -D - 1.8, { out: 1 }), N(W - 3, FL, 6), N(W, FL, 6), N(W + 1.8, 0, 6, { out: 1 }), N(-W + 3, FL, -6), N(-W, FL, -6), N(-W - 1.8, 0, -6, { out: 1 })]; [[0, 1], [1, 2], [0, 3], [3, 4], [4, 5], [0, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11]].forEach(([a, b]) => pb.link(n[a], n[b]));
+    const segs = pb.edges.map(([p, q]) => [pb.nodes[p].x, pb.nodes[p].z, pb.nodes[q].x, pb.nodes[q].z]), placed = []; const put = (x, z, w, h, d, m, cc) => { const q = [x - w / 2, z - d / 2, x + w / 2, z + d / 2]; if (q[0] < -W + 0.4 || q[2] > W - 0.4 || q[1] < -D + 0.4 || q[3] > D - 0.4 || segs.some((s) => segHit(q, s, 0.7)) || placed.some((p) => q[0] < p[2] + 0.02 && q[2] > p[0] - 0.02 && q[1] < p[3] + 0.02 && q[3] > p[1] - 0.02)) return 0; placed.push(q); pb.box(q[0], FL, q[1], q[2], FL + h, q[3], m, { lod: 1, c: cc }); return 1; };
+    if (!g) { for (const [a, b, e, f] of [[-19, -9.1, 19, -9], [-19, 9, 19, 9.1], [-19, -9, -18.9, 9], [18.9, -9, 19, 9], [-0.05, -9, 0.05, 9]]) pb.box(a, FL, b, e, FL + 0.006, f, 'white', { ns: 1, lod: 1 }); for (const s of [-1, 1]) { pb.box(s * 21.6 - 0.1, FL, -0.1, s * 21.6 + 0.1, FL + 3.6, 0.1, 'dark', { lod: 1 }); pb.box(s * 20.4 - 0.04, FL + 2.8, -0.9, s * 20.4 + 0.04, FL + 3.9, 0.9, 'white', { lod: 1, ns: 1 }); pb.box(Math.min(s * 20.4, s * 21.6), FL + 3.3, -0.05, Math.max(s * 20.4, s * 21.6), FL + 3.4, 0.05, 'dark', { lod: 1, ns: 1 }); } for (const s of [-1, 1]) for (let r = 0; r < 3; r++) pb.box(s < 0 ? 4 : -18, FL, s * 11.2 - 0.9 + r * 0.6 * -s + (s < 0 ? 0 : 0), s < 0 ? 18 : -4, FL + 0.42 * (s < 0 ? 3 - r : 3 - r) , s * 11.2 - 0.3 + r * 0.6 * -s, 'wood', { lod: 1, c: 0xb8743c }); placed.push([4, -12.6, 18, -9.2], [-18, 9.2, -4, 12.6]); for (let i = 0; i < 16; i++) put(pb.r.range(-W + 1, W - 1), pb.r.pick([pb.r.range(-12, -7), pb.r.range(6, 12)]), 1.3, pb.r.pick([0.6, 1, 1.3]), 1.0, pb.r.pick(['wood', 'blue', 'fabric'])); }
+    else { for (let z = -17; z <= 17; z += 4.2) for (const x of [-9.5, 9.5, -4.6, 4.6]) if (pb.r() < 0.85) put(x, z, 3, 1.9, 0.7, 'metal', pb.r.pick([0x6a7a8a, 0x8a6a4a, 0x5b7a5a])); for (let i = 0; i < 18; i++) put(pb.r.range(-W + 1, W - 1), pb.r.range(-D + 1, D - 1), 1.2, pb.r.pick([1, 1.3]), 1.2, 'wood'); }
+    for (let i = 0, t = 0; i < 16 && t < 200; t++) { const x = pb.r.range(-W + 1, W - 1), z = pb.r.range(-D + 1, D - 1); if (placed.some((p) => x > p[0] - 0.4 && x < p[2] + 0.4 && z > p[1] - 0.4 && z < p[3] + 0.4)) continue; pb.lootAt(x, FL, z); i++; }
+    pb.size = [W * 2, D * 2]; pb.topY = FL + H; return pb;
+  },
+  court(pb) { // zunanje igrišče: 0 rdeče rokometno 24x40, 1 sivo košarkarsko 16x30
+    const g = pb.variant % 2, W = g ? 7.5 : 12, D = g ? 14.5 : 20, V = (a, b, e, f, y, c) => pb.vis.push({ k: 'box', b: [a, y - 0.3, b, e, y, f], m: 'white', c, lod: 0 }); V(-W, -D, W, D, 0.05, g ? 0x9a9891 : 0x8e2f45); const L = (a, b, e, f) => V(a, b, e, f, 0.062, 0xe9e4da), w = W - 1.4, d = D - 1.4; L(-w, -d, w, -d + 0.1); L(-w, d - 0.1, w, d); L(-w, -d, -w + 0.1, d); L(w - 0.1, -d, w, d); L(-w, -0.05, w, 0.05); if (!g) for (const s of [-1, 1]) { const z = s * (d - 6); L(-5, z - 0.05, 5, z + 0.05); L(-5.05, Math.min(z, s * d), -4.95, Math.max(z, s * d)); L(4.95, Math.min(z, s * d), 5.05, Math.max(z, s * d)); }
+    for (const s of [-1, 1]) if (g) { pb.box(-0.1, -0.5, s * (D - 0.8) - 0.1, 0.1, 3.4, s * (D - 0.8) + 0.1, 'dark'); pb.box(-0.9, 2.7, s * (D - 1.6) - 0.04, 0.9, 3.7, s * (D - 1.6) + 0.04, 'white', { ns: 1 }); pb.box(-0.05, 3.2, Math.min(s * (D - 0.8), s * (D - 1.6)), 0.05, 3.3, Math.max(s * (D - 0.8), s * (D - 1.6)), 'dark', { ns: 1 }); } else { for (const x of [-1.5, 1.5]) pb.box(x - 0.05, 0, s * d - 0.05, x + 0.05, 2.05, s * d + 0.05, 'white', { ns: 1 }); pb.box(-1.55, 2, s * d - 0.05, 1.55, 2.1, s * d + 0.05, 'white', { ns: 1 }); }
+    pb.size = [W * 2, D * 2]; pb.deck = 1; return pb;
+  },
+  monument(pb) { pb.box(-1.6, -0.5, -1.6, 1.6, 0.5, 1.6, 'concrete'); pb.box(-0.5, 0.5, -0.5, 0.5, 4.6, 0.5, 'stone'); pb.box(-0.9, 3.2, -0.2, 0.9, 3.8, 0.2, 'stone'); pb.size = [3.2, 3.2]; pb.thin = 1; return pb; },
+  swing(pb) { for (const x of [-1.8, 1.8]) for (const z of [-0.8, 0.8]) pb.vis.push({ k: 'beam', a: [x, 0, z], b: [x, 2.4, 0], w: 0.09, m: 'red', lod: 0 }); pb.box(-1.9, 2.35, -0.05, 1.9, 2.45, 0.05, 'red', { ns: 1 }); for (const x of [-0.8, 0.8]) { pb.box(x - 0.25, 0.5, -0.12, x + 0.25, 0.55, 0.12, 'dark', { ns: 1 }); for (const k of [-0.22, 0.22]) pb.box(x + k - 0.012, 0.55, -0.012, x + k + 0.012, 2.35, 0.012, 'metal', { ns: 1 }); } pb.size = [3.8, 1.8]; pb.thin = 1; return pb; },
+  slide(pb) { pb.box(-0.6, -0.3, -0.6, 0.6, 1.5, 0.6, 'wood', { c: 0xc4692a }); pb.vis.push({ k: 'beam', a: [0, 1.5, 0.5], b: [0, 0.1, 3], w: 0.6, m: 'yellow', lod: 0 }); pb.box(-0.6, 1.5, -0.6, -0.5, 2.3, 0.6, 'blue', { ns: 1 }); pb.box(0.5, 1.5, -0.6, 0.6, 2.3, 0.6, 'blue', { ns: 1 }); pb.size = [1.2, 1.2]; pb.thin = 1; return pb; },
   hangar(pb) {
     const W = 17, D = 14, H = 6; pb.big = true; const c = 0x9aa5a8;
     pb.box(-W, -2, -D, W, FL, D, 'concrete');
