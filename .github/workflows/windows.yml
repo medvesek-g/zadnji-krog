@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       izdaja: { description: 'Oznaka izdaje, na primer v1.0 (prazno: samo preizkus)', required: false, default: '' }
+      del: { description: 'dva: samo preizkus dveh igralcev, brez pakiranja', required: false, default: '' }
 permissions:
   contents: write
 jobs:
@@ -21,13 +22,15 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Pakiranje
         working-directory: dist/app
-        run: npx electron-builder --win portable --x64 --publish never
+        run: npx electron-builder --win ${{ inputs.del == 'dva' && 'dir' || 'portable' }} --x64 --publish never
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - name: Preizkus na Windowsu
+        env: { DEL: '${{ inputs.del }}' }
         run: |
           npm install --no-save --no-audit --no-fund playwright-core@1.63.0
           node test/win.mjs
       - name: Paket za brskalnik
+        if: inputs.del == ''
         shell: bash
         run: |
           mkdir -p izdaja/zadnji-krog/streznik
@@ -40,7 +43,7 @@ jobs:
         if: always()
         with: { name: preizkus, path: 'slike/*', if-no-files-found: ignore, retention-days: 7 }
       - name: Izdaja
-        if: inputs.izdaja != ''
+        if: inputs.izdaja != '' && inputs.del == ''
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}', V: '${{ inputs.izdaja }}' }
         run: gh release create "$V" --target "$GITHUB_SHA" izdaja/Zadnji-krog.exe izdaja/zadnji-krog-brskalnik.zip izdaja/PREBERI.txt --title "Zadnji krog ${V#v}" --notes-file paket/IZDAJA.md
