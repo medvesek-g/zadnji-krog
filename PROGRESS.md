@@ -9,3 +9,10 @@
 - 12:35: načini ekipa/pari/vsak zase (test/modes.mjs), aplikacija Electron v `app/` (node build.mjs --app; test/app.mjs z dvema oknoma, 9/9 v redu), sončni snopi (post.js), trava samo v vidnem polju, izbira kakovosti po GPU. Uporabnik želi: NAJPREJ do konca optimizirati igro, exe ČISTO NA KONCU (electron-builder v /home/user/pack traja več kot 110 s, poženi v ozadju).
 - Repozitorij: https://github.com/Schwarzi9/zadnji-krog (zaseben), veja main. Po vsakem večjem koraku `git push`.
 - Odprto: drugi krog preizkusov (Sonnet), nato produkcijska gradnja, posodobitev strani, PREBERI.txt (načini, exe), exe + Release.
+
+## 13:25 UTC
+- Popravljene najdbe obeh testerjev (sobe: gledalec, vrnitev v par, nova tekma, naslovi; igra: dodatek na izbrano orožje, sopotnik, klepet, padalo).
+- **Prva oseba je privzeta** (želja uporabnika). Nastavitev gostitelja `view`: `fpp` (zaklenjeno za vse) ali `tpp` (V menja). Za samostojno igro: Nastavitve → »Tretja oseba, ko igram sam«.
+- Roke pred očmi (tek, polnjenje, pest, ponev, bomba, zdravila), notranjost vozil, vrtljiv volan, oči po vozilih (`VEYE`, `WHEEL` v `vehicle.js`).
+- Novi preizkusi: `test/najdbe2.mjs`, `test/pogled.mjs`, `test/fpp.mjs [vozila|geste]`.
+- Ostane: zadnji krog testiranja prve osebe, produkcija, posodobitev artefakta, exe in izdaja na GitHubu.

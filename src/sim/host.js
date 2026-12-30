@@ -3,7 +3,7 @@ import { Sim, M } from './sim.js';
 import { encodeSnap } from '../shared/proto.js';
 export const PROTO = 3;
 const clean = (s, n) => (typeof s === 'string' ? s : typeof s === 'number' ? String(s) : '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
-const DEF = { mode: 'team', bots: 50, squad: 'mix', diff: 1, speed: 1, ff: false };
+const DEF = { mode: 'team', view: 'fpp', bots: 50, squad: 'mix', diff: 1, speed: 1, ff: false };
 export class Host {
   constructor(W, nav, send) { this.W = W; this.nav = nav; this.send = send; this.cl = new Map(); this.set = { ...DEF }; this.st = 'lobby'; this.sim = null; this.acc = 0; this.n = 0; this.owner = null; this.shots = []; this.paused = false; this.ended = 0; this.clk = 0; this.ck = 0; this.gs = new Map(); }
   connect(cid) { this.cl.set(cid, { cid, name: '', skin: 0, char: null, ok: false, spec: -1, g: -1, ping: 0, last: this.clk }); }
@@ -37,7 +37,7 @@ export class Host {
     switch (m.t) {
       case 'me': p.name = clean(m.name, 16) || p.name; p.skin = (m.skin | 0) % 24; this.lobby(); break;
       case 'pair': { const q = this.cl.get(m.c ?? cid); if (q?.ok && (own || q === p)) { this.nextPair(q); this.lobby(); } break; }
-      case 'set': if (own) { const s = this.set; if (['team', 'duo', 'solo'].includes(m.mode)) s.mode = m.mode; if (m.bots !== undefined) s.bots = Math.max(1, Math.min(90, m.bots | 0)); if (['solo', 'duo', 'squad', 'mix'].includes(m.squad)) s.squad = m.squad; if (m.diff !== undefined) s.diff = Math.max(0, Math.min(3, m.diff | 0)); if (Number.isFinite(m.speed)) s.speed = Math.max(0.3, Math.min(2, m.speed)); if (m.ff !== undefined) s.ff = !!m.ff; this.lobby(); } break;
+      case 'set': if (own) { const s = this.set; if (['team', 'duo', 'solo'].includes(m.mode)) s.mode = m.mode; if (['fpp', 'tpp'].includes(m.view)) s.view = m.view; if (m.bots !== undefined) s.bots = Math.max(1, Math.min(90, m.bots | 0)); if (['solo', 'duo', 'squad', 'mix'].includes(m.squad)) s.squad = m.squad; if (m.diff !== undefined) s.diff = Math.max(0, Math.min(3, m.diff | 0)); if (Number.isFinite(m.speed)) s.speed = Math.max(0.3, Math.min(2, m.speed)); if (m.ff !== undefined) s.ff = !!m.ff; this.lobby(); } break;
       case 'start': if (own && (this.st === 'lobby' || this.ended || this.sim?.humansOut)) this.start(Number.isFinite(m.seed) ? m.seed | 0 : undefined); break;
       case 'lobby': if (own && this.st !== 'lobby') { this.st = 'lobby'; this.sim = null; for (const q of this.cl.values()) q.char = null; this.all({ t: 'back' }); this.lobby(); } break;
       case 'chat': { const s = clean(m.s, 160); if (s) this.chat(p.name, s); break; }
@@ -54,7 +54,7 @@ export class Host {
     hs.forEach((p, i) => { p.char = this.sim.chars[i]; p.char.tok = p.tok; p.spec = -1; }); this.st = 'play'; this.ended = 0; this.paused = false; this.acc = 0; this.shots.length = 0; for (const p of hs) this.sendStart(p, false); this.lobby();
   }
   sendStart(p, late) {
-    const s = this.sim, c = p.char; this.tx(p, { t: 'start', info: s.startInfo(), you: c ? c.id : -1, time: s.t, phase: s.phase, full: s.fullState(), red: s.red ? [s.red.x, s.red.z, s.red.r, s.red.t0, s.red.t1] : 0, late: late ? 1 : 0, ended: this.ended, out: s.humansOut ? 1 : 0 });
+    const s = this.sim, c = p.char; this.tx(p, { t: 'start', info: s.startInfo(), view: this.set.view, you: c ? c.id : -1, time: s.t, phase: s.phase, full: s.fullState(), red: s.red ? [s.red.x, s.red.z, s.red.r, s.red.t0, s.red.t1] : 0, late: late ? 1 : 0, ended: this.ended, out: s.humansOut ? 1 : 0 });
     if (c) { this.sendInv(p); if (late) for (const q of s.humans) if (q !== c && q.team === c.team && q.mark) this.tx(p, q.mark); if (late && !c.dead) { if (c.mode !== M.PLANE) this.tx(p, { t: 'ev', p: [['pos', c.epoch, c.x, c.y, c.z, c.mode, 0, 0, 0]] }); if (c.kills) this.tx(p, { t: 'ev', p: [['kills', c.kills]] }); } }
   }
   sendInv(p) { const c = p.char; c.invDirty = false; this.tx(p, { t: 'inv', v: c.inv, slot: c.slot, ack: c.shotAck || 0 }); }

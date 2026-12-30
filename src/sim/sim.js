@@ -139,7 +139,8 @@ export class Sim {
     }
     if (i.cat === 'helmet' || i.cat === 'vest') { const k = i.cat === 'helmet' ? 'helm' : 'vest', old = v[k]; if (old && i.lvl < ITEMS[old.id].lvl && !c.human) return false; if (!this.removeItem(q)) return false; if (old) this.spawnItem(old.id, 1, c.x + 0.3, y, c.z, { dur: old.dur }); v[k] = { id: q.id, dur: q.dur || i.dur }; c.invDirty = true; return true; }
     if (i.cat === 'pack') { const old = v.pack; if (old && i.lvl <= ITEMS[old].lvl) { if (c.human) this.tell(c.id, 'msg', 'Že imaš enak ali boljši nahrbtnik'); return false; } if (!this.removeItem(q)) return false; v.pack = q.id; if (old) this.spawnItem(old, 1, c.x + 0.3, y, c.z); c.invDirty = true; return true; }
-    if (i.cat === 'att') { // samodejno na orožje
+    if (i.cat === 'att') { // na izbrano orožje, sicer samodejno
+      if (slot >= 0 && slot < 3 && v.w[slot] && IT.canAttach(v.w[slot].id, q.id)) { const g = v.w[slot], old = g.att[i.slot]; if (old !== q.id) { if (!this.removeItem(q)) return false; g.att[i.slot] = q.id; if (old) this.spawnItem(old, 1, c.x + 0.3, y, c.z); if (i.slot === 'mag') g.mag = Math.min(g.mag, IT.magSize(g)); c.invDirty = true; return true; } }
       for (const s of [c.slot, 0, 1, 2]) { const g = v.w[s]; if (s < 3 && g && !g.att[i.slot] && IT.canAttach(g.id, q.id)) { if (!this.removeItem(q)) return false; g.att[i.slot] = q.id; c.invDirty = true; return true; } } }
     const n = IT.fits(v, q.id, q.n); if (n <= 0) { this.tell(c.id, 'msg', 'Nahrbtnik je poln'); return false; }
     if (n >= q.n) { if (!this.removeItem(q)) return false; } else { const rest = q.n - n; if (!this.removeItem(q)) return false; this.spawnItem(q.id, rest, q.x, q.y, q.z, { b: q.b }); }

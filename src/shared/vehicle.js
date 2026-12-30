@@ -8,6 +8,7 @@ export const VTYPES = {
   moto:  { n: 'Motor', hw: 0.42, hl: 1.05, h: 1.2, max: 34, acc: 14, steer: 0.6, grip: 13, hp: 800, seats: [[0, 0.27, 0.18], [0, 0.35, 0.72]], wb: 1.45, wr: 0.34, off: 0.8, bike: 1 },
   boat:  { n: 'Čoln', hw: 1.15, hl: 2.7, h: 1.3, max: 19, acc: 6, steer: 0.5, grip: 5, hp: 1400, seats: [[0.35, 0.35, 0.3], [-0.45, 0.35, 0.3], [-0.45, 0.35, 1.3], [0.45, 0.35, 1.3]], boat: 1 },
 };
+export const VEYE = { jeep: [1.12, -0.06], sedan: [1.13, -0.08], buggy: [1.16, -0.08], moto: [1.1, -0.26], boat: [1.3, -0.08] }, WHEEL = [0.8, 0.42, 0.17]; // volan: višina in razdalja od sedeža, polmer
 export const VKEYS = Object.keys(VTYPES);
 export function newVehicle(id, k, x, y, z, yaw) { return { id, k, x, y, z, yaw, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, sp: 0, st: 0, air: false, hp: VTYPES[k].hp, seats: VTYPES[k].seats.map(() => -1), dead: 0, sunk: false, on: false }; }
 

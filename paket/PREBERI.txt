@@ -40,7 +40,7 @@ NAJPOMEMBNEJŠE TIPKE
    Tab           nahrbtnik        M           zemljevid
    H             zdravljenje      0           pijača ali tablete
    T             oznaka za ekipo  Enter       klepet
-   V             pogled iz prve ali tretje osebe     F11   cel zaslon (program)
+   V             prva ali tretja oseba (če jo sme)  F11   cel zaslon (program)
    Vse tipke so v igri pod »Tipke in pravila«.
 
 KAKO SE IGRA
