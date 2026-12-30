@@ -1,15 +1,9 @@
-### Novo v 1.3
+### Novo v 1.4
 
-- **Esc** najprej zapre nahrbtnik, karto ali klepet in te vrne v igro. Šele naslednji Esc odpre meni.
-- **Cel zaslon med igro**: F11, Alt + Enter ali gumb v meniju.
-- **Bombe** letijo dlje, čim dlje držiš klik: od 15 do okoli 85 m, z metom navzgor več kot 100 m.
-- **Boti** ne vidijo več skozi grme in krošnje. Opazijo te postopoma: daleč, leže ali za hrbtom veliko pozneje.
-- **Zvok**: bližnje je glasno, daljno tiho in zamolklo. Stene in hribi zvok zadušijo, v stavbah odmeva.
-- **Napovedovalec** komentira nize ubojev, uničene ekipe, nerodne smrti in še marsikaj. Zraven so novi zvoki »z usti«. Oboje se da izklopiti v nastavitvah.
-- **Hupa** v vsakem vozilu: levi klik ali K. Slišijo jo vsi, tudi boti.
-- **Kolesa** so vozna. So tiha in brez oklepa.
-- **Padalo**: usmerjaš let, jadraš dlje, se strmo spustiš ali zaviraš.
-- **Dvojno orožje**: tvoj pogled ne zajame več puške soigralca, ki stoji ali strelja tik ob tebi. Liki tudi ne morejo več stati drug v drugem.
+- **Soigralci so vedno vidni.** Prej je igra skrila soigralca, ki je stal tik pred tabo ali s tabo sedel na motorju, in tistega, za katerega so podatki za trenutek zamujali. Zdaj imajo soigralci tudi tanek obris v barvi ekipe, da se ne zlijejo s travo.
+- **Garderoba**: posebej izbereš pokrivalo (21), zgornji del (22), spodnji del (20) in obutev (12). Na voljo je 16 pripravljenih kompletov, od čebele do kurenta, in gumb za naključno kombinacijo.
+- **Posebne čelade in nahrbtniki** v obliki mucke, medvedka, pikapolonice in drugih. Videz svoje čelade in nahrbtnika izbereš v garderobi, 24 posebnih kosov pa je skritih po svetu.
+- **Čakalnica v letalu**: pred skokom vidiš svojo ekipo v letalu, medtem se naloži vse, kar se je prej nalagalo med igro. Tekma se začne, ko so pripravljeni vsi igralci.
 
 ### Kako začneš
 

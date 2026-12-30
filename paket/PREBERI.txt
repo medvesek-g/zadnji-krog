@@ -63,6 +63,10 @@ KAKO SE IGRA
    BOMBE: držiš levi klik, da vržeš dlje. Desni klik je nizek met.
    PADALO: raven pogled in W neseta najdlje, pogled navzdol najhitreje dol, S zavira, A in D zavijata.
    VOZILA: F vstopi in izstopi, levi klik ali K zatrobi. Kolesa so tiha in jih boti težje slišijo.
+   GARDEROBA: v začetnem meniju ali v sobi izbereš pokrivalo, zgornji del, spodnji del, obutev ter videz čelade in
+   nahrbtnika. Na voljo je tudi 16 pripravljenih kompletov. Čelado in nahrbtnik nosiš šele, ko ju v igri najdeš.
+   POSEBNA OPREMA: po svetu so skrite čelade in nahrbtniki v obliki živali in hrane. Nosiš jih take, kot jih najdeš.
+   ČAKALNICA: pred skokom ekipa čaka v letalu, da se igra naloži vsem. Tekma se začne, ko so pripravljeni vsi.
    NAPOVEDOVALEC in šaljivi zvoki se izklopijo v Nastavitvah.
 
 ČE JE IGRA POČASNA

@@ -69,3 +69,11 @@
 - **Dvojno orožje, drugi vzrok**: puška soigralca, ki tik ob tebi meri ali strelja, je segala v sliko. `test/dvojno.mjs` to v 1.2 pokaže v 8 od 10 položajev, v 1.3 v nobenem.
 - `PROTO` je 6. Novi test: `test/nov13.mjs esc|met|let|hupa|kolo|glas`.
 
+
+## Različica 1.4 (tretji preizkus uporabnika s prijatelji)
+- **Vidnost soigralcev** (`views()` v `game.js`): soigralec je skrit samo, če je kamera v njem; ob zamudi podatkov ostane na zadnjem znanem mestu; neveljavna drža se sama ponastavi (`chars.js`); obris v barvi ekipe (`uRm`). Meritve: `test/vidnost.mjs`, `test/zakrit.mjs`, `test/poze.mjs`, `test/par.mjs` (dva prava igralca).
+- **Obleke** (`src/shared/obleka.js`): `[obraz, pokrivalo, zgoraj, spodaj, obutev, nahrbtnik, čelada]`. Vzorci so v senčilniku (`PATS` v `chars.js`), oblike v `nosi.js`. Kontaktne slike: `test/nosi.mjs`. Garderoba: `gard()` v `main.js`.
+- **Posebna oprema**: predmeti `lp1..12` in `lh1..12`, videz gre v posnetkih stanja v dodatnem bajtu. `test/posebni.mjs`.
+- **Zatikanje**: `test/zatik.mjs kakovost [hold]` pokaže, kaj se med igro prvič naloži. Prej 11 senčilnikov in okoli 360 modelov po skoku ter 1,2 s računanja dlani ob prvem orožju; zdaj 0 senčilnikov in okoli 15 modelov.
+- **Čakalnica** (`letalo.js`): `work()` pripravi like, dlani, orožja in opremo, `warm()` vse enkrat nariše v majhno okence. Gostitelj (`wait()` v `host.js`) čaka sporočilo `rdy` vseh, najdlje 50 s, nato `go` s 3 s odštevanja. Preizkusi čakalnico preskočijo (`window.__hitro`), razen z `hold: true`. Slike: `test/cakal.mjs`, dva igralca: `test/dva.mjs`.
+- `PROTO` je 7.
