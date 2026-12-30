@@ -1,4 +1,5 @@
 // Predmeti, orožja in inventar
+import { PACKS as LOOK_P, HELMS as LOOK_H } from './obleka.js';
 const I = []; export const ITEMS = I; export const ID = {};
 const add = (key, o) => { const it = { id: I.length, key, stack: 1, wt: 5, ...o }; I.push(it); ID[key] = it.id; return it; };
 add('none', { n: '', cat: 'none' });
@@ -40,9 +41,11 @@ add('drink', { n: 'Energijska pijača', cat: 'boost', wt: 4, stack: 1, t: 3.6, b
 add('frag', { n: 'Ročna bomba', cat: 'throw', wt: 18, stack: 1, fuse: 4.2, rar: 10 }); add('smoke', { n: 'Dimna bomba', cat: 'throw', wt: 16, stack: 1, fuse: 3, rar: 7 }); add('molo', { n: 'Molotovka', cat: 'throw', wt: 16, stack: 1, fuse: 9, rar: 5 });
 // --- oprema
 const arm = (k, n, cat, lvl, dur, red, rar) => add(k, { n, cat, lvl, dur, red, rar, wt: 0 });
-arm('helm1', 'Čelada (st. 1)', 'helmet', 1, 80, 0.3, 14); arm('helm2', 'Čelada (st. 2)', 'helmet', 2, 150, 0.4, 7); arm('helm3', 'Čelada (st. 3)', 'helmet', 3, 230, 0.55, 0.5);
+arm('helm1', 'Čelada (st. 1)', 'helmet', 1, 80, 0.3, 14); arm('helm2', 'Čelada (st. 2)', 'helmet', 2, 150, 0.4, 4.5); arm('helm3', 'Čelada (st. 3)', 'helmet', 3, 230, 0.55, 0.5);
 arm('vest1', 'Jopič (st. 1)', 'vest', 1, 200, 0.3, 14); arm('vest2', 'Jopič (st. 2)', 'vest', 2, 220, 0.4, 7); arm('vest3', 'Jopič (st. 3)', 'vest', 3, 250, 0.55, 0.5);
-add('pack1', { n: 'Nahrbtnik (st. 1)', cat: 'pack', lvl: 1, cap: 150, rar: 13, wt: 0 }); add('pack2', { n: 'Nahrbtnik (st. 2)', cat: 'pack', lvl: 2, cap: 200, rar: 7, wt: 0 }); add('pack3', { n: 'Nahrbtnik (st. 3)', cat: 'pack', lvl: 3, cap: 250, rar: 1.5, wt: 0 });
+add('pack1', { n: 'Nahrbtnik (st. 1)', cat: 'pack', lvl: 1, cap: 150, rar: 13, wt: 0 }); add('pack2', { n: 'Nahrbtnik (st. 2)', cat: 'pack', lvl: 2, cap: 200, rar: 4.5, wt: 0 }); add('pack3', { n: 'Nahrbtnik (st. 3)', cat: 'pack', lvl: 3, cap: 250, rar: 1.5, wt: 0 });
+// posebna oprema v svetu: videz iz obleka.js, učinek kot stopnja 2
+LOOK_P.forEach((n, i) => i && add('lp' + i, { n: `Nahrbtnik ${n.toLowerCase()} (st. 2)`, cat: 'pack', lvl: 2, cap: 200, rar: 0.4, wt: 0, look: i })); LOOK_H.forEach((n, i) => i && add('lh' + i, { n: `Čelada ${n.toLowerCase()} (st. 2)`, cat: 'helmet', lvl: 2, dur: 150, red: 0.4, rar: 0.4, wt: 0, look: i }));
 // --- dodatki
 const att = (k, n, slot, o, rar) => add(k, { n, cat: 'att', slot, wt: 6, rar, ...o });
 att('red', 'Rdeča pika', 'sight', { z: 1.4 }, 30); att('x2', '2x daljnogled', 'sight', { z: 2 }, 14); att('x4', '4x daljnogled', 'sight', { z: 4 }, 9); att('x6', '6x daljnogled', 'sight', { z: 6 }, 2.5); att('x8', '8x daljnogled', 'sight', { z: 8 }, 1.5);

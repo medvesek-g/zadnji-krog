@@ -1,19 +1,20 @@
 // Podrobna čelada, jopič in nahrbtnik (Kit). Naprej je -z; izhodišče čelade je sredina glave, jopiča in nahrbtnika prsna kost.
-import * as THREE from 'three'; import { Kit, M } from './kit.js'; import { HELM, VEST, PACK } from './guns.js';
+import * as THREE from 'three'; import { Kit, M } from './kit.js'; import { HELM, VEST, PACK } from './guns.js'; import * as NOSI from './nosi.js';
 const cl = (c, camo = 0) => [c, camo, 0.9, 7], dk = (c, k) => { const q = new THREE.Color(c).multiplyScalar(k); return q.getHex(); }, WEB = cl(0x24261f), { P, D, H, GL } = M, cache = {};
-const flat = (k, z, t, pts, m, b, tilt = 0) => k.rot([0, 1, 0], Math.PI / 2, 0, 0, z, (q) => (tilt ? q.rot([0, 0, 1], tilt, 0, 0, 0, (r) => r.prof(pts, t, m, { b })) : q.prof(pts, t, m, { b }))); // obris v ravnini x-y
+export { cl, dk, WEB }; const flat = (k, z, t, pts, m, b, tilt = 0) => k.rot([0, 1, 0], Math.PI / 2, 0, 0, z, (q) => (tilt ? q.rot([0, 0, 1], tilt, 0, 0, 0, (r) => r.prof(pts, t, m, { b })) : q.prof(pts, t, m, { b }))); // obris v ravnini x-y
 const strap = (k, x, w, L, t, m) => { const n = L.length, N = L.map((p, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }); return k.prof([...L, ...L.map((p, i) => [p[0] + N[i][0] * t, p[1] + N[i][1] * t]).reverse()], w, m, { x, b: 0.002, sm: 60 }); };
 const arc = (L) => { const c = new THREE.CatmullRomCurve3(L.map(([z, y]) => new THREE.Vector3(0, y, z))); return c.getPoints(14).map((p) => [p.z, p.y]); };
 const pouch = (k, x, y, z, w, h, d, m, s = -1) => { k.b(x, y, z + (s * d) / 2, w, h, d, m, 0.007).b(x, y + h * 0.33, z + s * (d / 2 + 0.003), w + 0.005, h * 0.42, d + 0.004, m, 0.007).b(x, y + h * 0.1, z + s * (d + 0.005), 0.018, 0.022, 0.006, WEB, 0.002); };
-export function helmet(l) {
-  if (cache['h' + l]) return cache['h' + l]; const k = new Kit(), c = HELM[l], F = l === 1 ? [0x6d7a55, 0.05, 0.38, 2] : cl(c, 0.8), S = new THREE.Matrix4().makeScale(1, 1, 1.17); const lo = l === 3 ? -0.075 : l === 2 ? -0.028 : -0.012;
+export function helmet(l) { return (cache['h' + l] ||= helmKit(l).build().body); }
+export function helmKit(l, col) { // col: druga barva lupine
+  const k = new Kit(), c = col ?? HELM[l], F = col !== undefined ? [c, 0, 0.5, 2] : l === 1 ? [0x6d7a55, 0.05, 0.38, 2] : cl(c, 0.8), S = new THREE.Matrix4().makeScale(1, 1, 1.17); const lo = l === 3 ? -0.075 : l === 2 ? -0.028 : -0.012;
   k.at(S, (q) => { const o = [0, lo, 0], y = (v) => v - lo; q.la(o, [0, 1, 0], [[0.004, 0.113], [0, 0.118], [0, 0.126], [0.004, 0.13], ...(l === 3 ? [[y(-0.02), 0.1335]] : []), [y(0.02), 0.1335], [y(0.05), 0.1285], [y(0.08), 0.115], [y(0.103), 0.095], [y(0.12), 0.069], [y(0.131), 0.038], [y(0.135), 0]], F, 32).la(o, [0, 1, 0], [[y(0.12), 0], [y(0.1), 0.08], [y(0.04), 0.113], [0.004, 0.113]], P, 20);
-    if (l > 1) q.la([0, 0.018, 0], [0, 1, 0], [[0, 0.1325], [0.001, 0.1362], [0.021, 0.1352], [0.022, 0.131]], WEB, 32); else q.la([0, 0.006, 0], [0, 1, 0], [[0, 0.13], [0.001, 0.1352], [0.009, 0.1352], [0.01, 0.13]], P, 32); });
+    if (l > 1 && col === undefined) q.la([0, 0.018, 0], [0, 1, 0], [[0, 0.1325], [0.001, 0.1362], [0.021, 0.1352], [0.022, 0.131]], WEB, 32); else q.la([0, 0.006, 0], [0, 1, 0], [[0, 0.13], [0.001, 0.1352], [0.009, 0.1352], [0.01, 0.13]], P, 32); });
   if (l === 1) { k.rot([1, 0, 0], 0.16, 0, 0.004, -0.13, (q) => q.rot([0, 0, 1], Math.PI / 2, 0, 0, 0, (r) => r.prof([[0.03, -0.108], [-0.02, -0.1, 0.02], [-0.062, -0.055, 0.03], [-0.062, 0.055, 0.03], [-0.02, 0.1, 0.02], [0.03, 0.108]], 0.006, F, { b: 0.002, sm: 60 }))); for (const x of [-1, 1]) k.pin(x * 0.133, 0.03, 0.0, 0.007, D); }
-  if (l > 1) { for (const x of [-1, 1]) { k.b(x * 0.1325, 0.003, 0.005, 0.009, 0.017, 0.11, P, 0.003); for (let i = 0; i < 4; i++) k.b(x * 0.1375, 0.003, -0.032 + i * 0.024, 0.003, 0.009, 0.013, H, 0.001); k.b(x * 0.12, -0.048, 0.012, 0.022, 0.062, 0.1, l === 3 ? F : WEB, 0.01); } k.b(0, 0.06, -0.146, 0.045, 0.05, 0.012, P, 0.003).b(0, 0.056, -0.153, 0.024, 0.024, 0.008, D, 0.002).b(0, 0.0, 0.158, 0.07, 0.042, 0.02, WEB, 0.006); }
+  if (l > 1) { for (const x of [-1, 1]) { k.b(x * 0.1325, 0.003, 0.005, 0.009, 0.017, 0.11, P, 0.003); for (let i = 0; i < 4; i++) k.b(x * 0.1375, 0.003, -0.032 + i * 0.024, 0.003, 0.009, 0.013, H, 0.001); k.b(x * 0.12, -0.048, 0.012, 0.022, 0.062, 0.1, l === 3 ? F : WEB, 0.01); } if (col === undefined) k.b(0, 0.06, -0.146, 0.045, 0.05, 0.012, P, 0.003).b(0, 0.056, -0.153, 0.024, 0.024, 0.008, D, 0.002); k.b(0, 0.0, 0.158, 0.07, 0.042, 0.02, WEB, 0.006); }
   if (l === 3) { for (const s of [-1, 0, 1]) k.rot([0, 1, 0], -s * 0.62, s * 0.076, 0, s ? -0.125 : -0.155, (q) => { q.b(0, -0.035, 0, s ? 0.088 : 0.098, 0.112, 0.012, [c, 0.6, 0.42, 0], 0.004).b(0, -0.012, -0.0068, s ? 0.066 : 0.088, 0.03, 0.003, GL, 0.001).b(0, 0.014, -0.004, s ? 0.086 : 0.096, 0.008, 0.014, P, 0.002); }); for (const x of [-1, 1]) k.pin(x * 0.137, 0.028, -0.045, 0.014, D); }
   else for (const x of [-1, 1]) k.wire([[x * 0.121, -0.014, 0.0], [x * 0.09, -0.085, -0.03], [x * 0.03, -0.133, -0.07], [0, -0.137, -0.075]], 0.0042, WEB);
-  return (cache['h' + l] = k.build().body);
+  return k;
 }
 export function vest(l) {
   if (cache['v' + l]) return cache['v' + l]; const k = new Kit(), c = VEST[l], F = cl(c, l > 1 ? 0.7 : 0.25), G = cl(dk(c, 0.72), 0.3), lo = -0.215; const pl = [[-0.15, lo, 0.02], [-0.158, -0.02, 0.03], [-0.115, 0.085, 0.03], [-0.108, 0.125, 0.015], [0.108, 0.125, 0.015], [0.115, 0.085, 0.03], [0.158, -0.02, 0.03], [0.15, lo, 0.02]];
@@ -24,6 +25,8 @@ export function vest(l) {
   if (l === 3) { flat(k, -0.12, 0.022, [[-0.075, -0.33, 0.03], [-0.09, -0.21], [0.09, -0.21], [0.075, -0.33, 0.03]], F, 0.007); k.la([0, 0.15, 0.052], [0, 1, 0.12], [[0, 0.108], [0.004, 0.121], [0.046, 0.116], [0.05, 0.1], [0.044, 0.096], [0, 0.104]], F, 24); }
   k.b(0, 0.155, 0.172, 0.07, 0.02, 0.012, WEB, 0.005); return (cache['v' + l] = k.build().body);
 }
+// naramnice posebnih nahrbtnikov
+export function straps(k, h, y, G) { for (const x of [-1, 1]) strap(k, x * 0.115, 0.05, arc([[0.05, y + h * 0.36], [-0.05, 0.245], [-0.14, 0.232], [-0.215, 0.185], [-0.262, 0.1], [-0.27, -0.02], [-0.2, -0.13]]), 0.012, G); return k; }
 export function pack(l) {
   if (cache['p' + l]) return cache['p' + l]; const k = new Kit(), c = PACK[l], F = cl(c, l > 1 ? 0.6 : 0.15), G = cl(dk(c, 0.78), 0.3), h = [0, 0.36, 0.44, 0.52][l], w = [0, 0.28, 0.32, 0.35][l], d = [0, 0.13, 0.17, 0.2][l], y = l === 3 ? 0.02 : -0.02;
   k.b(0, y, d / 2 + 0.01, w, h, d, F, 0.038).b(0, y + h / 2 - 0.035, d / 2 + 0.014, w + 0.012, 0.085, d + 0.014, F, 0.032); pouch(k, 0, y - h * 0.22, d + 0.004, w * 0.72, h * 0.42, 0.055, F, 1); if (l > 1) { pouch(k, 0, y + h * 0.13, d + 0.004, w * 0.6, h * 0.2, 0.034, G, 1); for (const x of [-1, 1]) k.b(x * (w / 2 + 0.022), y - h * 0.16, d * 0.52, 0.06, h * 0.5, d * 0.72, G, 0.022); }
@@ -34,6 +37,6 @@ export function pack(l) {
 // predmet na tleh od blizu: { geos, m } ali null
 const LAY = new THREE.Matrix4(), dc = new Map();
 export function ground(it, fpGun) {
-  if (dc.has(it.id)) return dc.get(it.id); let geos = null, R = new THREE.Matrix4(); if (it.cat === 'weapon') { const g = fpGun(it.id); if (g) { geos = Object.values(g.parts).map((q) => q.clone()); R.makeRotationZ(Math.PI / 2 - 0.06); } } else if (it.cat === 'helmet') geos = [helmet(it.lvl)]; else if (it.cat === 'vest') { geos = [vest(it.lvl)]; R.makeRotationX(Math.PI / 2 - 0.1); } else if (it.cat === 'pack') { geos = [pack(it.lvl)]; R.makeRotationX(0.1); }
+  if (dc.has(it.id)) return dc.get(it.id); let geos = null, R = new THREE.Matrix4(); if (it.cat === 'weapon') { const g = fpGun(it.id); if (g) { geos = Object.values(g.parts).map((q) => q.clone()); R.makeRotationZ(Math.PI / 2 - 0.06); } } else if (it.cat === 'helmet') geos = [NOSI.helm(it.lvl, it.look)]; else if (it.cat === 'vest') { geos = [vest(it.lvl)]; R.makeRotationX(Math.PI / 2 - 0.1); } else if (it.cat === 'pack') { geos = [NOSI.pack(it.lvl, it.look)]; R.makeRotationX(0.1); }
   let r = null; if (geos) { const b = new THREE.Box3(), q = new THREE.Box3(); for (const g of geos) { g.computeBoundingBox(); b.union(q.copy(g.boundingBox).applyMatrix4(R)); } r = { geos, m: LAY.clone().makeTranslation(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2).multiply(R) }; } dc.set(it.id, r); return r;
 }

@@ -7,7 +7,7 @@ import { ITEMS, ID } from '../shared/items.js';
 import { BOOST, EYE, HEIGHT, PR, hitChar, stepChar, fallDamage } from '../shared/motion.js';
 import { VTYPES, newVehicle, stepVehicle, seatPos, rayVehicle, pushVehicle } from '../shared/vehicle.js';
 import { stepGrenade } from '../shared/grenade.js'; import { Foliage } from './foliage.js';
-import { Bot } from './bot.js';
+import { Bot } from './bot.js'; import { cleanFit, botFit } from '../shared/obleka.js';
 import { nodePos } from './nav.js';
 
 export const M = { GROUND: 0, PLANE: 1, FREE: 2, CHUTE: 3, SWIM: 4, VEH: 5, DEAD: 6 };
@@ -66,17 +66,17 @@ export class Sim {
 
   // --- igralci
   addChar(o) {
-    const c = { id: this.chars.length, name: o.name, team: o.team, human: !!o.human, skin: o.skin || 0, x: 0, y: PLANE_Y, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, stance: 0, lean: 0, mode: M.PLANE, ground: false, water: false, vault: null, hp: 100, boost: 0, knocked: false, knockN: 0, bleed: 0, dead: false, inv: IT.newInv(), slot: 3, ads: false, sprint: false, act: null, rel: null, veh: -1, seat: -1, kills: 0, dmg: 0, revs: 0, shotsT: -9, fireT: 0, fireFlag: 0, epoch: 1, lastU: -1, by: -1, place: 0, diedT: 0, connected: true, hurtT: -99, dist: 0 };
+    const c = { id: this.chars.length, name: o.name, team: o.team, human: !!o.human, fit: cleanFit(o.fit, o.skin | 0), x: 0, y: PLANE_Y, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, stance: 0, lean: 0, mode: M.PLANE, ground: false, water: false, vault: null, hp: 100, boost: 0, knocked: false, knockN: 0, bleed: 0, dead: false, inv: IT.newInv(), slot: 3, ads: false, sprint: false, act: null, rel: null, veh: -1, seat: -1, kills: 0, dmg: 0, revs: 0, shotsT: -9, fireT: 0, fireFlag: 0, epoch: 1, lastU: -1, by: -1, place: 0, diedT: 0, connected: true, hurtT: -99, dist: 0 };
     c.inv.w[3] = null; this.chars.push(c); return c;
   }
   setup(humans) {
     const r = this.r; // način: 'team' vsi skupaj, 'duo' pari (h.g = številka para), 'solo' vsak zase
-    const gs = []; humans.forEach((h, i) => { const k = this.o.mode === 'solo' ? 's' + i : this.o.mode === 'duo' ? 'd' + h.g : 't'; let t = gs.indexOf(k); if (t < 0) t = gs.push(k) - 1; this.addChar({ name: h.name, team: t, human: true, skin: h.skin }); }); this.hteams = gs.length; this.gone = new Set(); this.humans = this.chars.slice();
+    const gs = []; humans.forEach((h, i) => { const k = this.o.mode === 'solo' ? 's' + i : this.o.mode === 'duo' ? 'd' + h.g : 't'; let t = gs.indexOf(k); if (t < 0) t = gs.push(k) - 1; this.addChar({ name: h.name, team: t, human: true, fit: h.fit, skin: h.skin }); }); this.hteams = gs.length; this.gone = new Set(); this.humans = this.chars.slice();
     const names = NAMES.slice(); for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-    let left = this.o.bots, team = Math.max(1, this.hteams), k = 0; while (left > 0) { const sz = Math.min(left, this.o.squad === 'solo' ? 1 : this.o.squad === 'duo' ? 2 : this.o.squad === 'squad' ? 4 : r.pick([1, 1, 2, 2, 3, 4])); const members = []; for (let i = 0; i < sz; i++) { const c = this.addChar({ name: names[k % names.length] + (k >= names.length ? k : ''), team, skin: 1 + Math.floor(r() * 11) }); k++; const b = new Bot(this, c); this.bots.push(b); c.bot = b; members.push(b); } for (const b of members) b.mates = members.filter((q) => q !== b); members[0].planDrop(members); left -= sz; team++; }
+    let left = this.o.bots, team = Math.max(1, this.hteams), k = 0; while (left > 0) { const sz = Math.min(left, this.o.squad === 'solo' ? 1 : this.o.squad === 'duo' ? 2 : this.o.squad === 'squad' ? 4 : r.pick([1, 1, 2, 2, 3, 4])); const members = []; for (let i = 0; i < sz; i++) { const c = this.addChar({ name: names[k % names.length] + (k >= names.length ? k : ''), team, fit: botFit(r) }); k++; const b = new Bot(this, c); this.bots.push(b); c.bot = b; members.push(b); } for (const b of members) b.mates = members.filter((q) => q !== b); members[0].planDrop(members); left -= sz; team++; }
     this.teams = team; this.aliveN = this.chars.length;
   }
-  startInfo() { return { seed: this.seed, plane: this.plane, roster: this.chars.map((c) => [c.id, c.name, c.team, c.human ? 1 : 0, c.skin]), zone: this.zonePack(), opts: this.o, veh: this.veh.map((v) => [v.id, v.k, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), +v.yaw.toFixed(3), v.dead ? 1 : 0]) }; }
+  startInfo() { return { seed: this.seed, plane: this.plane, roster: this.chars.map((c) => [c.id, c.name, c.team, c.human ? 1 : 0, c.fit]), zone: this.zonePack(), opts: this.o, veh: this.veh.map((v) => [v.id, v.k, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), +v.yaw.toFixed(3), v.dead ? 1 : 0]) }; }
   fullState() { return { removed: this.removed, added: [...this.added.values()].map((q) => this.itemPack(q)), doors: this.doorLog, boxes: this.boxes, dead: this.chars.filter((c) => c.dead).map((c) => c.id), alive: this.aliveN, drops: this.drops.map((d) => [d.id, d.x, d.z, d.y, d.t0, d.t1, d.open ? 1 : 0]) }; }
 
   planePos(t = this.t) { const p = this.plane, d = p.v * t; return { x: p.x0 + p.dx * d, z: p.z0 + p.dz * d, y: p.y, done: d > p.L - 200, d }; }
@@ -155,7 +155,7 @@ export class Sim {
       return true;
     }
     if (i.cat === 'helmet' || i.cat === 'vest') { const k = i.cat === 'helmet' ? 'helm' : 'vest', old = v[k]; if (old && i.lvl < ITEMS[old.id].lvl && !c.human) return false; if (!this.removeItem(q)) return false; if (old) this.spawnItem(old.id, 1, c.x + 0.3, y, c.z, { dur: old.dur }); v[k] = { id: q.id, dur: q.dur || i.dur }; c.invDirty = true; return true; }
-    if (i.cat === 'pack') { const old = v.pack; if (old && i.lvl <= ITEMS[old].lvl) { if (c.human) this.tell(c.id, 'msg', 'Že imaš enak ali boljši nahrbtnik'); return false; } if (!this.removeItem(q)) return false; v.pack = q.id; if (old) this.spawnItem(old, 1, c.x + 0.3, y, c.z); c.invDirty = true; return true; }
+    if (i.cat === 'pack') { const old = v.pack; if (old && (i.lvl < ITEMS[old].lvl || (i.lvl === ITEMS[old].lvl && (!c.human || (i.look || 0) === (ITEMS[old].look || 0))))) { if (c.human) this.tell(c.id, 'msg', 'Že imaš enak ali boljši nahrbtnik'); return false; } if (!this.removeItem(q)) return false; v.pack = q.id; if (old) this.spawnItem(old, 1, c.x + 0.3, y, c.z); c.invDirty = true; return true; }
     if (i.cat === 'att') { // na izbrano orožje, sicer samodejno
       if (slot >= 0 && slot < 3 && v.w[slot] && IT.canAttach(v.w[slot].id, q.id)) { const g = v.w[slot], old = g.att[i.slot]; if (old !== q.id) { if (!this.removeItem(q)) return false; g.att[i.slot] = q.id; if (old) this.spawnItem(old, 1, c.x + 0.3, y, c.z); if (i.slot === 'mag') g.mag = Math.min(g.mag, IT.magSize(g)); c.invDirty = true; return true; } }
       for (const s of [c.slot, 0, 1, 2]) { const g = v.w[s]; if (s < 3 && g && !g.att[i.slot] && IT.canAttach(g.id, q.id)) { if (!this.removeItem(q)) return false; g.att[i.slot] = q.id; c.invDirty = true; return true; } } }
