@@ -31,3 +31,27 @@ Stanje igre pred prvo izdajo. Spodaj so tudi predlogi, o katerih se še odločam
 
 ## Karta (2,4 × 2,4 km)
 - Bežigrad, Dobrova, Luka Pristan, Letališče, Vojašnica, Stari grad, Elektrarna, Kamnolom, Žaga, Svetilnik, Ribiška vas, Brezje, Kmetije, Stara šola, Radar, Ruševine, Kamp.
+
+# Predlogi za dodatke
+
+Razvrščeno po tem, koliko bi prineslo pri igranju s prijatelji glede na količino dela.
+
+## Hitro in z velikim učinkom
+1. **Strelišče**: vaja z vsemi orožji na tarče od 25 do 400 m, brez botov in brez kroga.
+2. **Trajna statistika in dosežki**: zmage, izločitve, najdaljši zadetek, najljubše orožje, za vsakega igralca posebej.
+3. **Hitri ukazi soigralcem**: kolešček »sovražnik tukaj«, »rabim strelivo«, »gremo sem« z oznako v svetu.
+4. **Ponovitev zadnjih sekund** po izločitvi: pokaže, od kod te je nasprotnik zadel.
+5. **Raketna pištola**: prikliče dodatno pošiljko z opremo.
+
+## Srednje veliko
+6. **Glasovni klepet** med soigralci. Do zdaj lahko uporabljate Discord.
+7. **Gorivo in pnevmatike**: vozila porabljajo gorivo, pnevmatike je mogoče prestreliti.
+8. **Noč in dež** kot dodatna vremena, svetilka na orožju.
+9. **Steklo v oknih**, ki se razbije ob strelu ali preskoku.
+10. **Hitra tekma**: manjši del karte, 20 botov, približno 8 minut.
+11. **Dvoboj ekip**: dve ekipi z neomejenim vračanjem, šteje število izločitev.
+
+## Večje
+12. **Druga karta**, na primer alpska dolina z jezerom.
+13. **Nova orožja in oprema**: samostrel, lepljiva bomba, ščit, rezervni padalni skok s stolpa.
+14. **Igralni plošček**.
