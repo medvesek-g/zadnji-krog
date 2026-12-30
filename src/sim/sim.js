@@ -56,7 +56,7 @@ export class Sim {
     let left = this.o.bots, team = 1, k = 0; while (left > 0) { const sz = Math.min(left, this.o.squad === 'solo' ? 1 : this.o.squad === 'duo' ? 2 : this.o.squad === 'squad' ? 4 : r.pick([1, 1, 2, 2, 3, 4])); const members = []; for (let i = 0; i < sz; i++) { const c = this.addChar({ name: names[k % names.length] + (k >= names.length ? k : ''), team, skin: 1 + Math.floor(r() * 11) }); k++; const b = new Bot(this, c); this.bots.push(b); c.bot = b; members.push(b); } for (const b of members) b.mates = members.filter((q) => q !== b); members[0].planDrop(members); left -= sz; team++; }
     this.teams = team; this.aliveN = this.chars.length;
   }
-  startInfo() { return { seed: this.seed, plane: this.plane, roster: this.chars.map((c) => [c.id, c.name, c.team, c.human ? 1 : 0, c.skin]), zone: this.zonePack(), opts: this.o, veh: this.veh.map((v) => [v.id, v.k]) }; }
+  startInfo() { return { seed: this.seed, plane: this.plane, roster: this.chars.map((c) => [c.id, c.name, c.team, c.human ? 1 : 0, c.skin]), zone: this.zonePack(), opts: this.o, veh: this.veh.map((v) => [v.id, v.k, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), +v.yaw.toFixed(3), v.dead ? 1 : 0]) }; }
   fullState() { return { removed: this.removed, added: [...this.added.values()].map((q) => this.itemPack(q)), doors: this.doorLog, boxes: this.boxes, dead: this.chars.filter((c) => c.dead).map((c) => c.id), alive: this.aliveN, drops: this.drops.map((d) => [d.id, d.x, d.z, d.y, d.t0, d.t1, d.open ? 1 : 0]) }; }
 
   planePos(t = this.t) { const p = this.plane, d = p.v * t; return { x: p.x0 + p.dx * d, z: p.z0 + p.dz * d, y: p.y, done: d > p.L - 200, d }; }

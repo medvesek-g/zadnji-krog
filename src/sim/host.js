@@ -1,0 +1,57 @@
+// Gostitelj: soba, igralci, potek tekem. Brez odvisnosti od okolja (Worker ali Node)
+import { Sim, M } from './sim.js';
+import { encodeSnap } from '../shared/proto.js';
+export const PROTO = 3;
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const DEF = { bots: 50, squad: 'mix', diff: 1, speed: 1, ff: false };
+export class Host {
+  constructor(W, nav, send) { this.W = W; this.nav = nav; this.send = send; this.cl = new Map(); this.set = { ...DEF }; this.st = 'lobby'; this.sim = null; this.acc = 0; this.n = 0; this.owner = null; this.shots = []; this.paused = false; this.ended = 0; }
+  connect(cid) { this.cl.set(cid, { cid, name: '', skin: 0, char: null, ok: false, spec: -1, ping: 0 }); }
+  disconnect(cid) {
+    const p = this.cl.get(cid); if (!p) return; this.cl.delete(cid); if (p.char) { p.char.connected = false; p.char.discT = this.sim ? this.sim.t : 0; if (p.char.veh >= 0) this.sim.exitVeh(p.char); }
+    if (this.owner === cid) { this.owner = null; for (const q of this.cl.values()) if (q.ok) { this.owner = q.cid; break; } } if (p.ok) this.chat('', p.name + ' je zapustil/a igro'); this.paused = false; this.lobby(); if (!this.cl.size && this.st !== 'lobby') { this.st = 'lobby'; this.sim = null; }
+  }
+  tx(p, o) { this.send(p.cid, JSON.stringify(o), true); }
+  all(o) { const s = JSON.stringify(o); for (const p of this.cl.values()) if (p.ok) this.send(p.cid, s, true); }
+  chat(n, s) { this.all({ t: 'chat', n, s }); }
+  lobby() { const pl = [...this.cl.values()].filter((p) => p.ok).map((p) => ({ c: p.cid, n: p.name, s: p.skin, h: p.cid === this.owner ? 1 : 0, in: p.char && !p.char.dead ? 1 : 0, ping: p.ping })); for (const p of this.cl.values()) if (p.ok) this.tx(p, { t: 'lobby', me: p.cid, pl, set: this.set, st: this.st }); }
+  message(cid, data) {
+    const p = this.cl.get(cid); if (!p) return; let m; try { m = typeof data === 'string' ? JSON.parse(data) : data; } catch { return; } if (!m || typeof m !== 'object') return;
+    if (m.t === 'hello') {
+      if (m.v !== PROTO) { this.tx(p, { t: 'bad', s: 'Različici igre se ne ujemata. Uporabite isto datoteko.' }); return; } if (!p.ok && [...this.cl.values()].filter((q) => q.ok).length >= 8) { this.tx(p, { t: 'bad', s: 'Soba je polna (največ 8 igralcev).' }); return; }
+      p.ok = true; p.name = clean(m.name, 16) || 'Igralec'; p.skin = (m.skin | 0) % 24; p.tok = clean(m.tok, 40); let base = p.name, k = 2; while ([...this.cl.values()].some((q) => q !== p && q.ok && q.name === p.name)) p.name = base.slice(0, 13) + ' ' + k++; if (!this.owner) this.owner = cid; this.lobby(); this.chat('', p.name + ' se je pridružil/a');
+      if (this.st === 'play' && this.sim) { const c = this.sim.humans.find((q) => q.tok && q.tok === p.tok && !q.connected); if (c) { p.char = c; c.connected = true; c.lastU = -1; c.epoch++; } this.sendStart(p, true); } return;
+    }
+    if (!p.ok) return; const own = cid === this.owner;
+    switch (m.t) {
+      case 'me': p.name = clean(m.name, 16) || p.name; p.skin = (m.skin | 0) % 24; this.lobby(); break;
+      case 'set': if (own) { const s = this.set; if (m.bots !== undefined) s.bots = Math.max(1, Math.min(90, m.bots | 0)); if (['solo', 'duo', 'squad', 'mix'].includes(m.squad)) s.squad = m.squad; if (m.diff !== undefined) s.diff = Math.max(0, Math.min(3, m.diff | 0)); if (Number.isFinite(m.speed)) s.speed = Math.max(0.3, Math.min(2, m.speed)); if (m.ff !== undefined) s.ff = !!m.ff; this.lobby(); } break;
+      case 'start': if (own && (this.st === 'lobby' || this.ended || this.sim?.humansOut)) this.start(m.seed); break;
+      case 'lobby': if (own && this.st !== 'lobby') { this.st = 'lobby'; this.sim = null; for (const q of this.cl.values()) q.char = null; this.all({ t: 'back' }); this.lobby(); } break;
+      case 'chat': { const s = clean(m.s, 160); if (s) this.chat(p.name, s); break; }
+      case 'mark': if (Number.isFinite(m.x) && Number.isFinite(m.z)) this.all({ t: 'mark', id: p.char ? p.char.id : -1, x: m.x, z: m.z, d: m.d ? 1 : 0, k: m.k | 0 }); else this.all({ t: 'mark', id: p.char ? p.char.id : -1, d: 1 }); break;
+      case 'ping': this.send(cid, JSON.stringify({ t: 'pong', n: m.n }), false); if (Number.isFinite(m.p)) p.ping = Math.round(m.p); break;
+      case 'pause': if (own) { const solo = [...this.cl.values()].filter((q) => q.ok).length === 1; this.paused = solo && !!m.v; } break;
+      case 'spec': p.spec = m.id | 0; break;
+      case 'u': if (p.char && this.sim) this.sim.update(p.char, m); break;
+      case 'g': if (p.char && this.sim && Array.isArray(m.g)) for (const q of m.g.slice(0, 80)) if (q && typeof q === 'object') { try { this.sim.msg(p.char, q); } catch (e) { this.err = e; console.error('msg', q?.t, e); } } break;
+    }
+  }
+  start(seed) {
+    const hs = [...this.cl.values()].filter((p) => p.ok); if (!hs.length) return; this.sim = new Sim(this.W, this.nav, { ...this.set, seed: seed ?? ((Math.random() * 1e9) | 0) }); this.sim.setup(hs.map((p) => ({ name: p.name, skin: p.skin })));
+    hs.forEach((p, i) => { p.char = this.sim.chars[i]; p.char.tok = p.tok; p.spec = -1; }); this.st = 'play'; this.ended = 0; this.paused = false; this.acc = 0; this.shots.length = 0; for (const p of hs) this.sendStart(p, false); this.lobby();
+  }
+  sendStart(p, late) {
+    const s = this.sim, c = p.char; this.tx(p, { t: 'start', info: s.startInfo(), you: c ? c.id : -1, time: s.t, phase: s.phase, full: s.fullState(), red: s.red ? [s.red.x, s.red.z, s.red.r, s.red.t0, s.red.t1] : 0, late: late ? 1 : 0, ended: this.ended });
+    if (c) { this.sendInv(p); if (late && !c.dead) { if (c.mode !== M.PLANE) this.tx(p, { t: 'ev', p: [['pos', c.epoch, c.x, c.y, c.z, c.mode, 0, 0, 0]] }); if (c.kills) this.tx(p, { t: 'ev', p: [['kills', c.kills]] }); } }
+  }
+  sendInv(p) { const c = p.char; c.invDirty = false; this.tx(p, { t: 'inv', v: c.inv, slot: c.slot, ack: c.shotAck || 0 }); }
+  tick(dt) {
+    if (this.st !== 'play' || !this.sim || this.paused) return; this.acc = Math.min(this.acc + dt, 0.25); const h = 1 / 30, s = this.sim; while (this.acc >= h) {
+      this.acc -= h; try { s.tick(h); } catch (e) { this.err = e; console.error('tick', e); } this.n++;
+      const ev = s.out.length ? s.out.splice(0) : null; if (s.shots.length) this.shots.push(...s.shots.splice(0)); if (ev && !this.ended && ev.some((e) => e[0] === 'end')) this.ended = 1;
+      const es = ev && JSON.stringify(ev); for (const p of this.cl.values()) { if (!p.ok) continue; const c = p.char, pr = c && s.priv.get(c.id); if (es || pr) this.send(p.cid, '{"t":"ev"' + (es ? ',"e":' + es : '') + (pr ? ',"p":' + JSON.stringify(pr) : '') + '}', true); if (c?.invDirty) this.sendInv(p); } s.priv.clear();
+      if (this.n % 3 !== 1) { this.sn = (this.sn || 0) + 1; for (const p of this.cl.values()) { if (!p.ok) continue; const c = p.char; let v = c && !c.dead ? c : s.chars[p.spec]; if (!v || (v.dead && v !== c)) v = s.chars[p.spec] || c || s.chars.find((q) => !q.dead) || s.chars[0]; this.send(p.cid, encodeSnap(s, this.sn, v.x, v.z, c ? c.id : -1, c ? c.team : -9, this.shots), false); } this.shots.length = 0; }
+    }
+  }
+}
