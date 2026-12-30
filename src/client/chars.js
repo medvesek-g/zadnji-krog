@@ -192,7 +192,7 @@ export class CharView {
     if (this.rig) this.rig.g.visible = fpR; if (this.fpp) this.mat.userData.u.uFp.value = fpR ? 2 : 1;
     if (this.hold.visible) { at(this.hold, B.hand_r, [0, s.fpp ? 0.07 : 0.1, 0.02], qa(1, 0, 0, 0)); if (s.fpp) { const k = s.heal ? 0.42 : 0.78; this.hold.matrix.scale(Mv.set(k, k, k)); } }
     this.eyeP = [p.gp[B.Head][0], p.gp[B.Head][1] + 0.07 + oy, p.gp[B.Head][2] + oz + 0.09];
-    if (S.ch > 0.05 && s.mode === M.CHUTE) { if (!this.chute) { this.chute = new THREE.Mesh(chuteGeo(SHIRT[this.skin % 12], 0xd8d2c0), this.sm); this.chute.castShadow = true; this.g.add(this.chute); } this.chute.visible = true; this.chute.scale.setScalar(clamp(S.ch * 1.1, 0.1, 1)); } else if (this.chute) { this.chute.visible = false; } void F;
+    if (S.ch > 0.05 && s.mode === M.CHUTE) { if (!this.chute) { this.chute = new THREE.Mesh(chuteGeo(this.style.shirt, 0xd8d2c0), this.sm); this.chute.castShadow = true; this.g.add(this.chute); } this.chute.visible = true; this.chute.scale.setScalar(clamp(S.ch * 1.1, 0.1, 1)); } else if (this.chute) { this.chute.visible = false; } void F;
   }
   setHold(id) { this.hold.visible = !!id; if (id && this.hid !== id) { this.hid = id; this.hold.geometry = geoOf(id); } }
   worldMuzzle(o) { return o.set(...this.muzzle).applyEuler(this.g.rotation).add(this.g.position); }
