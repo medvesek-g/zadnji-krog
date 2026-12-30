@@ -6,3 +6,6 @@
 - Teče: trije preizkuševalci Sonnet 5.6 v /home/user/qa/{boj,svet,soba} (poročila -> popravki v /home/user/game).
 - Sledi: popravki po poročilih, drugi krog preizkusov, končna gradnja, posodobitev strani, zip (index.html, server.mjs, navodila, izvorna koda), PROGRESS.
 - 12:40: poročila vseh treh preizkuševalcev prejeta. Popravljeno: soba (13), boj (9), balistika (upor, merjenje PgUp/PgDn, vzorci rafalov; test/ballistics.mjs, test/range.mjs, test/fixes.mjs, test/soba/*). V teku: svet (boti w.wait, čoln na kopnem, trki z vozili, preskok pod nizek strop, izstop skozi zid, Shift+številka sopotnik, postavitve ob cestah).
+- 12:35: načini ekipa/pari/vsak zase (test/modes.mjs), aplikacija Electron v `app/` (node build.mjs --app; test/app.mjs z dvema oknoma, 9/9 v redu), sončni snopi (post.js), trava samo v vidnem polju, izbira kakovosti po GPU. Uporabnik želi: NAJPREJ do konca optimizirati igro, exe ČISTO NA KONCU (electron-builder v /home/user/pack traja več kot 110 s, poženi v ozadju).
+- Repozitorij: https://github.com/Schwarzi9/zadnji-krog (zaseben), veja main. Po vsakem večjem koraku `git push`.
+- Odprto: drugi krog preizkusov (Sonnet), nato produkcijska gradnja, posodobitev strani, PREBERI.txt (načini, exe), exe + Release.
