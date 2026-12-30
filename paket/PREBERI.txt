@@ -1,0 +1,42 @@
+ZADNJI KROG
+Vi trije ali štirje proti petdesetim botom. Obstane samo ena ekipa.
+
+KAJ POTREBUJETE
+Računalnik z miško in tipkovnico ter brskalnik Chrome, Edge ali Firefox. Nameščati ni treba ničesar.
+Če je igra počasna, v Nastavitvah izberi nižjo kakovost slike.
+
+1. IGRA S PRIJATELJI PREK INTERNETA (najlažje)
+   a) Vsem pošlji datoteko zadnji-krog.html. Vsi morajo imeti isto različico.
+   b) Vsak jo odpre z dvoklikom, da se odpre v brskalniku, in vpiše svoje ime.
+   c) Eden klikne "Ustvari sobo za prijatelje" in ostalim pove kodo s petimi znaki.
+   d) Ostali vpišejo kodo in kliknejo "Pridruži se".
+   e) Tisti, ki je ustvaril sobo, izbere nastavitve in začne tekmo.
+   Gostitelj naj ima najmočnejši računalnik in dobro povezavo. Če gostitelj zapre igro, se soba konča.
+   Kdor izpade, se lahko z isto kodo vrne v isto tekmo.
+
+2. IGRA V DOMAČEM OMREŽJU ALI ČE SOBA S KODO NE DELUJE
+   Nekatera omrežja (šolska, službena) blokirajo neposredno povezavo med računalniki. Takrat uporabite strežnik:
+   a) Na enem računalniku namesti Node.js (nodejs.org, različica 20 ali novejša).
+   b) V mapi "streznik" zaženi zazeni.bat (Windows) ali ./zazeni.sh (Mac, Linux).
+   c) Izpiše se naslov, na primer http://192.168.1.20:8080. Tega vsi odprejo v brskalniku in kliknejo "Vstopi v skupno sobo".
+   Za igro prek interneta je treba na usmerjevalniku odpreti vrata 8080 ali uporabiti predor (tunnel).
+
+3. IGRA SAM
+   Odpri zadnji-krog.html in klikni "Igraj sam proti botom".
+
+NAJPOMEMBNEJŠE TIPKE
+   W A S D       hoja             Shift       tek (pri merjenju zadrži dih)
+   Preslednica   skok, preskok    C / Z       čep / leža
+   F             poberi, vrata, vozilo, skok iz letala, padalo
+   Desni klik    merjenje         R           polnjenje
+   1 2 3 4       orožja           5 ali G     granate
+   Tab           nahrbtnik        M           zemljevid
+   H             zdravljenje      0           pijača ali tablete
+   T             oznaka za ekipo  Enter       klepet
+   V             pogled iz prve ali tretje osebe
+   Vse tipke so v igri pod "Tipke in pravila".
+
+KAKO SE IGRA
+   Skoči iz letala, poišči orožje in opremo ter ostani v krogu. Krog se manjša, modra cona zunaj njega jemlje življenje.
+   Ko te sovražnik podre, te lahko soigralec oživi: naj pride do tebe in drži mir, dokler se krog ne zapolni.
+   V rdeči coni padajo bombe, iz letala pa včasih pade zaboj z najboljšo opremo.

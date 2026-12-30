@@ -3,7 +3,7 @@ import { rng } from './rng.js';
 
 // Materiali: [barva, sloj teksture, zvok/udarec]
 export const MATS = {
-  plaster:  [0xd9cfbb, 'plaster', 'stone'], brick: [0xa5644a, 'brick', 'stone'], concrete: [0x9c9c96, 'concrete', 'stone'],
+  plaster:  [0xd9cfbb, 'plaster', 'stone'], brick: [0xa06f5a, 'brick', 'stone'], concrete: [0x9c9c96, 'concrete', 'stone'],
   stone:    [0x8d8a80, 'stoneb', 'stone'],  wood: [0x8a6238, 'planks', 'wood'],   darkwood: [0x54402c, 'planks', 'wood'],
   roof:     [0x9b4a34, 'tiles', 'stone'],   roofd: [0x59514c, 'tiles', 'stone'],  metal: [0x7d868c, 'metal', 'metal'],
   corr:     [0x8f9a9d, 'corr', 'metal'],    floorw: [0xa1764a, 'parquet', 'wood'], tile: [0xc9c6bd, 'ftile', 'stone'],
