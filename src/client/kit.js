@@ -70,6 +70,7 @@ if(ty<.5){ rg+=(na-.5)*.16+(nb-.5)*.08; if(mt>.4){ float w=vPm.w*(.35+.65*smooth
 else if(ty<1.5){ vec3 q=vOp*vec3(150.,150.,9.); float g=n3(q+n3(vOp*38.)*3.), g2=n3(vOp*vec3(620.,620.,26.)); diffuseColor.rgb*=.62+.62*g+.22*(g2-.5); rg+=.12*(g2-.5); }
 else if(ty<2.5){ diffuseColor.rgb*=.92+.16*nb; rg+=(nb-.5)*.2; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.7+.004,vPm.w*.35); }
 else if(ty<3.5){ diffuseColor.rgb*=vec3(.93,.86,.83)+vec3(.14,.24,.28)*na; }
+else if(ty>4.5){ float ws=1.-smoothstep(.6,2.2,length(fwidth(vOp))*1300.), w1=sin((vOp.x+vOp.z)*1300.)*sin((vOp.y+vOp.z*.6)*1300.)*ws; float cm=smoothstep(.45,.52,n3(vOp*vec3(20.,26.,20.))), c2=smoothstep(.56,.61,n3(vOp*vec3(27.,38.,27.)+9.)); vec3 b0=diffuseColor.rgb; diffuseColor.rgb=mix(b0,b0*vec3(.5,.56,.5),cm*vPm.x); diffuseColor.rgb=mix(diffuseColor.rgb,b0*vec3(1.5,1.38,1.2),c2*vPm.x*.7); diffuseColor.rgb*=.82+.2*na+.13*w1; diffuseColor.rgb*=1.+.18*max(vPm.w,0.); mt=0.; rg=.9+.06*w1; }
 else { float wv=sin(vOp.x*2600.)*sin(vOp.y*2600.)*sin(vOp.z*2600.); mt=0.;
 if(vPm.w<0.){ diffuseColor.rgb=uSl*(.84+.24*na+.14*wv); rg=.92; diffuseColor.rgb*=.72+.28*smoothstep(0.,.35,-vPm.w); }
 else if(vPm.x<0.){ diffuseColor.rgb=uSk*(vec3(.93,.86,.83)+vec3(.14,.24,.28)*na); rg=.5; diffuseColor.rgb*=.7+.3*smoothstep(0.,.18,-vPm.x); }
