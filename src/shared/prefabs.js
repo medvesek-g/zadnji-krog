@@ -186,7 +186,7 @@ function plan(pb, S) {
     for (const q of rooms) {
       const segs = keep.filter((v) => v[0] === q).map((v) => { const a = v[2] !== undefined ? pb.nodes[v[2]] : pb.nodes[q.node], b = pb.nodes[v[1]]; return [a.x, a.z, b.x, b.z]; });
       const placed = blocks.map((r) => r.slice());
-      furnish(pb, q, y, segs, doorPts, placed, S);
+      furnish(pb, q, y, segs, doorPts, placed, S); (pb.dec ||= []).push([q, y, wh, blocks.map((r) => r.slice()), doorPts]);
       const area = (q.x1 - q.x0) * (q.z1 - q.z0), nl = Math.min(5, Math.max(1, Math.round(area / (S.lootA || 11))));
       for (let i = 0, tries = 0; i < nl && tries < 40; tries++) {
         const x = pb.r.range(q.x0 + 0.6, q.x1 - 0.6), z = pb.r.range(q.z0 + 0.6, q.z1 - 0.6);
@@ -198,6 +198,7 @@ function plan(pb, S) {
   });
   // streha
   const n = floors.length, top = y0 + FL + (n - 1) * SH + (floors[n - 1].h || WH);
+  for (const d of pb.dec || []) decorate(pb, d, S); pb.dec = null;
   const R = S.roof || { k: 'gable' };
   if (R.k === 'gable') {
     pb.box(X0, top, Z0, X1, top + 0.18, Z1, 'ceil', { lod: 1 });
@@ -244,6 +245,21 @@ function segHit(r, s, pad) { // pravokotnik proti daljici z razmikom
   const n = Math.max(1, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 0.15));
   for (let i = 0; i <= n; i++) { const x = s[0] + ((s[2] - s[0]) * i) / n, z = s[1] + ((s[3] - s[1]) * i) / n; if (x > r[0] - pad && x < r[2] + pad && z > r[1] - pad && z < r[3] + pad) return true; }
   return false;
+}
+// okras brez trka: preproge, stropne luči, slike na stenah (lasten naključni niz, da se plen in pohištvo ne spremenita)
+const RUG = [0x8c3b34, 0x3f5a6b, 0x8a7a4c, 0x4d6146, 0x6b4a63], ART = [[0x7fa3b8, 0x5d7a45], [0xd9b36a, 0x8a4b32], [0x5b6f8c, 0xc9ccd0], [0x9fb48a, 0x4c6a57], [0xc77b56, 0x3a3f52]];
+function decorate(pb, [q, y, wh, holes, doors], S) {
+  let h = ((q.x0 * 73 + q.z0 * 151 + y * 37 + (pb.variant || 0) * 911) * 100) | 0; const rnd = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) | 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; }; rnd(); const o = { ns: 1, lod: 1 }, W = q.x1 - q.x0, D = q.z1 - q.z0, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, home = ['living', 'bed', 'bedS', 'hall'].includes(q.kind), work = ['class', 'office', 'shop', 'store', 'mil', 'bar'].includes(q.kind), free = (a, b, c, d, L) => !L.some((r) => a < r[2] + 0.1 && c > r[0] - 0.1 && b < r[3] + 0.1 && d > r[1] - 0.1);
+  if (S.bare || W < 1.6 || D < 1.6) return; const up = holes.concat(pb.stairTop || []);
+  if (home && W > 2.4 && D > 2.4 && rnd() < 0.75) { const a = Math.min(1.25, W / 2 - 0.75), b = Math.min(0.85, D / 2 - 0.75), c = RUG[(rnd() * RUG.length) | 0]; if (a > 0.4 && b > 0.35 && free(cx - a, cz - b, cx + a, cz + b, holes)) { pb.box(cx - a, y, cz - b, cx + a, y + 0.012, cz + b, 'fabric', { ...o, c }); pb.box(cx - a + 0.1, y, cz - b + 0.1, cx + a - 0.1, y + 0.016, cz + b - 0.1, 'fabric', { ...o, c: 0xc9b894 }); pb.box(cx - a + 0.14, y, cz - b + 0.14, cx + a - 0.14, y + 0.02, cz + b - 0.14, 'fabric', { ...o, c }); } }
+  const t = y + wh; if (work) { const n = W > 6 || D > 6 ? 2 : 1, X = W >= D; for (let i = 0; i < n; i++) { const e = n > 1 ? (i ? 0.25 : -0.25) : 0, x = cx + (X ? e * W : 0), z = cz + (X ? 0 : e * D), a = X ? 0.65 : 0.09, b = X ? 0.09 : 0.65; if (free(x - a, z - b, x + a, z + b, up)) { pb.box(x - a, t - 0.07, z - b, x + a, t - 0.001, z + b, 'white', o); pb.box(x - a + 0.03, t - 0.085, z - b + 0.03, x + a - 0.03, t - 0.069, z + b - 0.03, 'glow', o); } } } else if (free(cx - 0.2, cz - 0.2, cx + 0.2, cz + 0.2, up)) { pb.box(cx - 0.17, t - 0.06, cz - 0.17, cx + 0.17, t - 0.001, cz + 0.17, 'white', o); pb.box(cx - 0.14, t - 0.078, cz - 0.14, cx + 0.14, t - 0.059, cz + 0.14, 'glow', o); }
+  if (['bath', 'empty', 'store', 'bar', 'mil'].includes(q.kind)) return; let n = 0;
+  for (const s of ['-x', '+x', '-z', '+z']) { if (n > 1 || rnd() < 0.35) continue; const X = s[1] === 'z', lo = X ? q.x0 : q.z0, hi = X ? q.x1 : q.z1, w = 0.3 + rnd() * 0.22, ht = 0.22 + rnd() * 0.12, sg = s[0] === '+' ? 1 : -1, edge = X ? (sg > 0 ? q.z1 : q.z0) : sg > 0 ? q.x1 : q.x0, art = ART[(rnd() * ART.length) | 0];
+    for (let k = 0; k < 5; k++) { const p = lo + 0.6 + rnd() * (hi - lo - 1.2), ym = y + 1.62, al = X ? 0 : 2, ac = X ? 2 : 0; if (hi - lo < 1.6) break; if (doors.some((d) => Math.abs(d[al ? 1 : 0] - p) < 1.1 && Math.abs(d[al ? 0 : 1] - edge) < 0.5)) continue;
+      if (pb.furn.some((f) => Math.abs(f.y - y) < 0.1 && f.h > 1.25 && Math.abs((X ? f.x : f.z) - p) < 1.2 && Math.abs((X ? f.z : f.x) - edge) < 0.9)) continue;
+      const v = pb.vis.find((v) => v.k === 'box' && (v.m === 'inner' || v.mi) && v.b[al] < p - w - 0.05 && v.b[al + 3] > p + w + 0.05 && v.b[1] < ym - ht - 0.05 && v.b[4] > ym + ht + 0.05 && v.b[ac] < edge + 0.26 && v.b[ac + 3] > edge - 0.26 && v.b[ac + 3] - v.b[ac] < 0.5); if (!v) continue;
+      const f = sg > 0 ? v.b[ac] : v.b[ac + 3], B = (a, u, d0, d1, m, c) => { const i = f - sg * d0, j = f - sg * d1, m0 = Math.min(i, j), m1 = Math.max(i, j); if (X) pb.box(p - a, ym - u, m0, p + a, ym + u, m1, m, { ...o, c }); else pb.box(m0, ym - u, p - a, m1, ym + u, p + a, m, { ...o, c }); };
+      B(w, ht, 0, 0.022, 'trim', work ? 0x2b2e31 : 0x5a3b22); B(w - 0.03, ht - 0.03, 0, 0.026, 'trim', work ? 0xe9e6da : art[0]); if (!work) { const k2 = ht - 0.03, yb = ym; void yb; const i = f - sg * 0.0, j = f - sg * 0.029, m0 = Math.min(i, j), m1 = Math.max(i, j), y1 = ym - k2 + k2 * (0.6 + rnd() * 0.5); if (X) pb.box(p - w + 0.03, ym - k2, m0, p + w - 0.03, y1, m1, 'trim', { ...o, c: art[1] }); else pb.box(m0, ym - k2, p - w + 0.03, m1, y1, p + w - 0.03, 'trim', { ...o, c: art[1] }); } n++; break; } }
 }
 function furnish(pb, q, y, segs, doorPts, placed, S) {
   const list = KINDS[q.kind] || [], R = pb.r, g = 0.13;
