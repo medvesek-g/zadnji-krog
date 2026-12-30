@@ -23,11 +23,12 @@ export function fillWorld(W, { add, roadDist, occHit, doorFree }) {
   const W2 = (p, lx, lz) => [p.x + lx * p.c + lz * p.s, p.z - lx * p.s + lz * p.c];
 
   // ---- vrtovi ob hišah: živa meja ali plot z vhodom, greda, perilo, drva, grmi ob zidu
+  const FEN = []; // ograje sosednjih vrtov naj ne tečejo tik druga ob drugi (ozka reža)
   const YARD = ['greda', 'greda', 'greda', 'perilo', 'trampolin', 'uta', 'haystack', 'piknik', 'swing', 'slide', 'pallets', 'well'];
   for (const p of P0) {
     if (!/^(house2|cottage|house3|cabin)$/.test(p.type)) continue; const [w, d] = p.prefab.size, hw = w / 2, hd = d / 2, row = p.type === 'house3', st = q(), my = q.range(4.4, 6.6), mx = q.range(4, 6), kind = st < 0.42 ? 'hedge4' : st < 0.74 ? 'fence4' : null;
-    if (kind && !row) { const X = hw + mx, Z0 = -hd - my, Z1 = hd + 4, seg = (x0, z0, x1, z1, gap) => { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.floor(L / 4), a = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < k; i++) { const t = (i + 0.5) / k; if (gap !== undefined && Math.abs(t * L - gap) < 3.6) continue; const [x, z] = W2(p, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t); put(kind, 0, x, z, p.yaw + a, { pad: -0.12, place: p.place }); } };
-      seg(-X, Z0, X, Z0); seg(-X, Z0 + 0.5, -X, Z1); seg(X, Z0 + 0.5, X, Z1); seg(-X, Z1, X, Z1, X); }
+    if (kind && !row) { const X = hw + mx, Z0 = -hd - my, Z1 = hd + 4, mine = [], near = FEN.filter((f) => Math.abs(f.x - p.x) < 60 && Math.abs(f.z - p.z) < 60), back = q.range(-X * 0.5, X * 0.5) + X, seg = (x0, z0, x1, z1, gap) => { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.floor(L / 4), a = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < k; i++) { const t = (i + 0.5) / k; if (gap !== undefined && Math.abs(t * L - gap) < 4.3) continue; const [x, z] = W2(p, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t), ya = p.yaw + a, ps = [-1.9, -0.95, 0, 0.95, 1.9].map((o) => [x + Math.cos(ya) * o, z - Math.sin(ya) * o]); if (near.some((f) => f.ps.some((g) => ps.some((h) => Math.hypot(g[0] - h[0], g[1] - h[1]) < 1.7)))) continue; if (put(kind, 0, x, z, ya, { pad: -0.12, place: p.place })) mine.push({ x: p.x, z: p.z, ps }); } };
+      seg(-X, Z0, X, Z0, back); seg(-X, Z0 + 0.5, -X, Z1); seg(X, Z0 + 0.5, X, Z1); seg(-X, Z1, X, Z1, X); FEN.push(...mine); }
     const side = q.chance(0.5) ? 1 : -1; if (q() < 0.5) { const [x, z] = W2(p, side * (hw + 0.62), q.range(-hd + 1.6, hd - 1.6)); put('drva', 0, x, z, p.yaw + (side * PI) / 2, { pad: 0, place: p.place }); }
     for (let i = 0, k = row ? 1 : q.int(1, 3); i < k; i++) { const [x, z] = W2(p, q.range(-hw - 1, hw + 1), -hd - q.range(1.8, my - 0.6)); put(q.pick(YARD), q.int(0, 5), x, z, p.yaw + q.pick([0, PI / 2, PI]), { place: p.place }); }
     if (q() < 0.55) { const [x, z] = W2(p, side * q.range(1.6, hw - 0.9), hd + 0.5); put('roze', q.int(0, 3), x, z, p.yaw, { pad: 0, place: p.place }); }

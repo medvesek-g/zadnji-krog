@@ -23,7 +23,7 @@ export function stepChar(W, c, wx, wz, jump, dt) {
   for (let i = 0; i < n; i++) {
     const ox = c.x, oz = c.z; let x = ox + sx, z = oz + sz;
     if (W.vehs) for (const v of W.vehs) { const p = pushVehicle(v, x, z, PR, c.y, c.y + h); if (!p) continue; const d = Math.min(p.d, 0.16); x += p.nx * d; z += p.nz * d; if (!c.human) { const lost = Math.max(0, -(sx * p.nx + sz * p.nz)); x += p.tx * lost; z += p.tz * lost; } } // boti obidejo vozilo
-    for (let k = 0; k < 3; k++) { if (!col.pushOut(x, z, PR, c.y + stepUp, c.y + h)) break; x = col._push.x; z = col._push.z; if (k === 2 && col.pushOut(x, z, PR - 0.03, c.y + stepUp, c.y + h)) { x = ox; z = oz; } }
+    for (let k = 0; k < 3; k++) { if (!col.pushOut(x, z, PR, c.y + stepUp, c.y + h)) break; x = col._push.x; z = col._push.z; if (k === 2 && col.pushOut(x, z, PR - 0.03, c.y + stepUp, c.y + h)) { const px = x, pz = z; if (!col.pushOut(ox, oz, PR - 0.03, c.y + stepUp, c.y + h)) { x = ox; z = oz; } else { x = px; z = pz; } } } // v ozki reži se da premakniti
     x = clamp(x, -1190, 1190); z = clamp(z, -1190, 1190);
     if (c.ground) {
       const th = T.h(x, z), sup = col.support(x, z, 0.2, c.y + STEP), g = Math.max(th, sup);
