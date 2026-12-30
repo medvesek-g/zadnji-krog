@@ -267,7 +267,7 @@ export class Sim {
     if (this.ended) return; const teams = new Map(); for (const c of this.chars) if (!c.dead) teams.set(c.team, (teams.get(c.team) || 0) + 1);
     if (teams.size <= 1) { this.ended = true; const w = teams.size ? [...teams.keys()][0] : -1; for (const c of this.chars) if (c.team === w) c.place = 1; this.emit('end', w, this.stats(), this.chars.filter((c) => c.team === w).map((c) => c.id)); return; }
     for (let t = 0; t < this.hteams; t++) if (!teams.has(t) && !this.gone.has(t)) { this.gone.add(t); const st = this.stats(); for (const c of this.humans) if (c.team === t) this.tell(c.id, 'out', c.place, st); }
-    if (this.humans.length && this.gone.size === this.hteams && !this.humansOut) { this.humansOut = true; this.emit('allout', this.stats()); }
+    if (this.humans.length && !this.humansOut && this.humans.every((c) => c.dead || (!c.connected && this.t - c.discT > 15))) { this.humansOut = true; this.emit('allout', this.stats()); }
   }
   stats() { return this.humans.map((c) => [c.id, c.name, c.kills, Math.round(c.dmg), c.revs, Math.round((c.dead ? c.diedT : this.t)), c.dead || this.ended ? c.place : 0, c.team]); }
 
