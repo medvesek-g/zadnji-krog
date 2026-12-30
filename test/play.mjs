@@ -1,7 +1,7 @@
 // Pomočnik za Playwright: zažene igro in ponudi ukaze
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
 export const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'];
-export async function boot({ w = 960, h = 540, url = 'file:///home/user/game/dist/index.html', init, browser, q = 'low' } = {}) {
+export async function boot({ w = 960, h = 540, url = process.env.PAGE || 'file:///home/user/game/dist/index.html', init, browser, q = 'low' } = {}) {
   const b = browser || (await chromium.launch({ args: ARGS })), ctx = await b.newContext({ viewport: { width: w, height: h } }), p = await ctx.newPage(); const log = []; p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') log.push(m.type() + ': ' + m.text().slice(0, 300)); }); p.on('pageerror', (e) => log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 700)));
   await p.addInitScript((q) => { if (!localStorage.getItem('zk.set')) localStorage.setItem('zk.set', JSON.stringify({ name: 'Tester', q, auto: false, stats: true })); }, q); if (init) await p.addInitScript(init); const t = Date.now(); await p.goto(url); await p.waitForFunction(() => window.__app?.view0 === 'menu' || window.__errs?.length, null, { timeout: 120000 }); return { b, ctx, p, log, ms: Date.now() - t, errs: () => p.evaluate(() => window.__errs || []) };
 }
