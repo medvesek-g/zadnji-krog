@@ -31,3 +31,9 @@ export function pack(l) {
   for (const x of [-1, 1]) { k.b(x * w * 0.3, y + 0.01, d + 0.013, 0.02, h * 0.86, 0.006, WEB, 0.002).b(x * w * 0.3, y + h * 0.12, d + 0.018, 0.028, 0.024, 0.008, P, 0.003); strap(k, x * 0.115, 0.05, arc([[0.03, y + h * 0.36], [-0.05, 0.245], [-0.14, 0.232], [-0.215, 0.185], [-0.262, 0.1], [-0.27, -0.02], [-0.2, -0.13]]), 0.012, G); k.b(x * w * 0.36, y - 0.02, d + 0.012, 0.012, h * 0.7, 0.004, G, 0.001); }
   k.wire([[-0.03, y + h / 2 + 0.006, 0.03], [-0.02, y + h / 2 + 0.032, 0.03], [0.02, y + h / 2 + 0.032, 0.03], [0.03, y + h / 2 + 0.006, 0.03]], 0.006, WEB); return (cache['p' + l] = k.build().body);
 }
+// predmet na tleh od blizu: { geos, m } ali null
+const LAY = new THREE.Matrix4(), dc = new Map();
+export function ground(it, fpGun) {
+  if (dc.has(it.id)) return dc.get(it.id); let geos = null, R = new THREE.Matrix4(); if (it.cat === 'weapon') { const g = fpGun(it.id); if (g) { geos = Object.values(g.parts).map((q) => q.clone()); R.makeRotationZ(Math.PI / 2 - 0.06); } } else if (it.cat === 'helmet') geos = [helmet(it.lvl)]; else if (it.cat === 'vest') { geos = [vest(it.lvl)]; R.makeRotationX(Math.PI / 2 - 0.1); } else if (it.cat === 'pack') { geos = [pack(it.lvl)]; R.makeRotationX(0.1); }
+  let r = null; if (geos) { const b = new THREE.Box3(), q = new THREE.Box3(); for (const g of geos) { g.computeBoundingBox(); b.union(q.copy(g.boundingBox).applyMatrix4(R)); } r = { geos, m: LAY.clone().makeTranslation(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2).multiply(R) }; } dc.set(it.id, r); return r;
+}

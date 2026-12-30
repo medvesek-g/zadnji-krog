@@ -1,5 +1,5 @@
 // Liki: skeletne mreže z lastno kinematiko (vzorčenje posnetkov, mešanje, IK rok na orožju)
-import * as THREE from 'three'; import { FpRig, fpGun } from './fpguns.js'; import { fpMat } from './kit.js'; import * as GEAR from './gear.js'; let DM = null, QR = null; const dm = (e) => { DM ||= fpMat(null); if (DM.envMap !== e) { DM.envMap = e; DM.needsUpdate = true; } return DM; }; const NOGEO = new THREE.BufferGeometry();
+import * as THREE from 'three'; import { FpRig, fpGun } from './fpguns.js'; import { fpMat } from './kit.js'; import * as GEAR from './gear.js'; let DM = null, QR = null; export const dm = (e) => { DM ||= fpMat(null); if (DM.envMap !== e) { DM.envMap = e; DM.needsUpdate = true; } return DM; }; const NOGEO = new THREE.BufferGeometry();
 import PACKB from '../../assets/char.bin';
 import { clamp, wrapPi } from '../shared/rng.js';
 import { ITEMS, ID } from '../shared/items.js';

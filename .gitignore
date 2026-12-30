@@ -3,3 +3,4 @@ dist
 test/soba/out
 qa-out
 slike
+/*.png
