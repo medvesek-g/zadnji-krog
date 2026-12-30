@@ -1,0 +1,20 @@
+{
+  "name": "zadnji-krog",
+  "productName": "Zadnji krog",
+  "version": "1.0.0",
+  "description": "Zadnji krog: skupaj proti petdesetim botom",
+  "author": "Zadnji krog",
+  "main": "main.cjs",
+  "private": true,
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "si.zadnjikrog.igra",
+    "electronVersion": "45.8.3",
+    "files": ["main.cjs", "serve.cjs", "preload.cjs", "index.html", "icon.png", "package.json"],
+    "electronLanguages": ["sl", "en-US"],
+    "compression": "maximum",
+    "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "icon.ico" },
+    "portable": { "artifactName": "Zadnji-krog.exe" },
+    "publish": null
+  }
+}

@@ -53,9 +53,10 @@ export class Sim {
     c.inv.w[3] = null; this.chars.push(c); return c;
   }
   setup(humans) {
-    const r = this.r; for (const h of humans) this.addChar({ name: h.name, team: 0, human: true, skin: h.skin }); this.humans = this.chars.slice();
+    const r = this.r; // način: 'team' vsi skupaj, 'duo' pari (h.g = številka para), 'solo' vsak zase
+    const gs = []; humans.forEach((h, i) => { const k = this.o.mode === 'solo' ? 's' + i : this.o.mode === 'duo' ? 'd' + h.g : 't'; let t = gs.indexOf(k); if (t < 0) t = gs.push(k) - 1; this.addChar({ name: h.name, team: t, human: true, skin: h.skin }); }); this.hteams = gs.length; this.gone = new Set(); this.humans = this.chars.slice();
     const names = NAMES.slice(); for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-    let left = this.o.bots, team = 1, k = 0; while (left > 0) { const sz = Math.min(left, this.o.squad === 'solo' ? 1 : this.o.squad === 'duo' ? 2 : this.o.squad === 'squad' ? 4 : r.pick([1, 1, 2, 2, 3, 4])); const members = []; for (let i = 0; i < sz; i++) { const c = this.addChar({ name: names[k % names.length] + (k >= names.length ? k : ''), team, skin: 1 + Math.floor(r() * 11) }); k++; const b = new Bot(this, c); this.bots.push(b); c.bot = b; members.push(b); } for (const b of members) b.mates = members.filter((q) => q !== b); members[0].planDrop(members); left -= sz; team++; }
+    let left = this.o.bots, team = Math.max(1, this.hteams), k = 0; while (left > 0) { const sz = Math.min(left, this.o.squad === 'solo' ? 1 : this.o.squad === 'duo' ? 2 : this.o.squad === 'squad' ? 4 : r.pick([1, 1, 2, 2, 3, 4])); const members = []; for (let i = 0; i < sz; i++) { const c = this.addChar({ name: names[k % names.length] + (k >= names.length ? k : ''), team, skin: 1 + Math.floor(r() * 11) }); k++; const b = new Bot(this, c); this.bots.push(b); c.bot = b; members.push(b); } for (const b of members) b.mates = members.filter((q) => q !== b); members[0].planDrop(members); left -= sz; team++; }
     this.teams = team; this.aliveN = this.chars.length;
   }
   startInfo() { return { seed: this.seed, plane: this.plane, roster: this.chars.map((c) => [c.id, c.name, c.team, c.human ? 1 : 0, c.skin]), zone: this.zonePack(), opts: this.o, veh: this.veh.map((v) => [v.id, v.k, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), +v.yaw.toFixed(3), v.dead ? 1 : 0]) }; }
@@ -171,7 +172,7 @@ export class Sim {
 
   // --- škoda. part: 0 glava,1 trup,2 okončine,3 brez oklepa
   damage(t, amt, by, wid, part) {
-    if (t.dead || amt <= 0 || t.mode === M.PLANE) return 0; if (by && by !== t && by.team === t.team) { if (!(by.team === 0 && this.o.ff)) return 0; }
+    if (t.dead || amt <= 0 || t.mode === M.PLANE) return 0; if (by && by !== t && by.team === t.team) { if (!(by.human && this.o.ff)) return 0; }
     let d = amt; const v = t.inv; const ar = part === 0 ? v.helm : part === 1 ? v.vest : null;
     if (ar) { const i = ITEMS[ar.id]; d *= 1 - i.red; ar.dur -= amt; if (ar.dur <= 0) { if (part === 0) v.helm = null; else v.vest = null; this.trim(t); } t.invDirty = true; }
     if (t.human && by && !by.human) d *= [0.55, 0.8, 1, 1.15][this.o.diff] ?? 1;
@@ -264,9 +265,11 @@ export class Sim {
   }
   checkEnd() {
     if (this.ended) return; const teams = new Map(); for (const c of this.chars) if (!c.dead) teams.set(c.team, (teams.get(c.team) || 0) + 1);
-    const humansAlive = this.humans.some((c) => !c.dead); if (teams.size <= 1) { this.ended = true; const w = teams.size ? [...teams.keys()][0] : -1; for (const c of this.chars) if (c.team === w) c.place = 1; this.emit('end', w === 0 ? 1 : this.humans[0]?.place || 2, w, this.stats()); } else if (!humansAlive && !this.humansOut && this.humans.length) { this.humansOut = true; this.emit('out', this.humans[0].place, this.stats()); }
+    if (teams.size <= 1) { this.ended = true; const w = teams.size ? [...teams.keys()][0] : -1; for (const c of this.chars) if (c.team === w) c.place = 1; this.emit('end', w, this.stats(), this.chars.filter((c) => c.team === w).map((c) => c.id)); return; }
+    for (let t = 0; t < this.hteams; t++) if (!teams.has(t) && !this.gone.has(t)) { this.gone.add(t); const st = this.stats(); for (const c of this.humans) if (c.team === t) this.tell(c.id, 'out', c.place, st); }
+    if (this.humans.length && this.gone.size === this.hteams && !this.humansOut) { this.humansOut = true; this.emit('allout', this.stats()); }
   }
-  stats() { return this.humans.map((c) => [c.id, c.name, c.kills, Math.round(c.dmg), c.revs, Math.round((c.dead ? c.diedT : this.t)), c.place]); }
+  stats() { return this.humans.map((c) => [c.id, c.name, c.kills, Math.round(c.dmg), c.revs, Math.round((c.dead ? c.diedT : this.t)), c.dead || this.ended ? c.place : 0, c.team]); }
 
   // --- sporočila igralcev
   update(c, m) { // {s,e,p:[x,y,z],r:[yaw,pitch],f,sl,v}
