@@ -10,7 +10,7 @@ export class Nav {
     const pad = 0.45, { b, wy0, wy1, pl, type, door } = col;
     for (let id = 0; id < col.n; id++) {
       if (door[id] >= 0) continue; const p = pl[id], o = id * 6; if (p < 0 && b[o + 2] < 0.6 && id < col.rockBase) { this.soft(b[o], b[o + 1]); continue; }
-      let cx, cz, hx, hz, c = 1, s = 0; if (type[id] === 1) { const R = b[o + 2]; hx = hz = R; if (p < 0) { cx = b[o]; cz = b[o + 1]; } else { cx = col.px[p] + b[o] * col.pc[p] + b[o + 1] * col.ps[p]; cz = col.pz[p] - b[o] * col.ps[p] + b[o + 1] * col.pc[p]; } }
+      let cx, cz, hx, hz, c = 1, s = 0; if (type[id] === 1 || type[id] === 3) { const R = b[o + 2]; hx = hz = R; if (p < 0) { cx = b[o]; cz = b[o + 1]; } else { cx = col.px[p] + b[o] * col.pc[p] + b[o + 1] * col.ps[p]; cz = col.pz[p] - b[o] * col.ps[p] + b[o + 1] * col.pc[p]; } }
       else { c = col.pc[p]; s = col.ps[p]; const mx = (b[o] + b[o + 3]) / 2, mz = (b[o + 2] + b[o + 5]) / 2; hx = (b[o + 3] - b[o]) / 2; hz = (b[o + 5] - b[o + 2]) / 2; cx = col.px[p] + mx * c + mz * s; cz = col.pz[p] - mx * s + mz * c; }
       const ex = Math.abs(c) * hx + Math.abs(s) * hz + pad, ez = Math.abs(s) * hx + Math.abs(c) * hz + pad;
       const i0 = Math.max(0, Math.floor((cx - ex + HALF) / C)), i1 = Math.min(N - 1, Math.floor((cx + ex + HALF) / C)), j0 = Math.max(0, Math.floor((cz - ez + HALF) / C)), j1 = Math.min(N - 1, Math.floor((cz + ez + HALF) / C));

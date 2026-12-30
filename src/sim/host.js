@@ -1,7 +1,7 @@
 // Gostitelj: soba, igralci, potek tekem. Brez odvisnosti od okolja (Worker ali Node)
 import { Sim, M } from './sim.js';
 import { encodeSnap } from '../shared/proto.js';
-export const PROTO = 4;
+export const PROTO = 5;
 const clean = (s, n) => (typeof s === 'string' ? s : typeof s === 'number' ? String(s) : '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff<>]/g, '').trim().slice(0, n);
 const DEF = { mode: 'team', view: 'fpp', bots: 50, squad: 'mix', diff: 1, speed: 1, ff: false, resp: 'human' };
 export class Host {

@@ -1,8 +1,9 @@
-### Novo v 1.1
+### Novo v 1.2
 
-- **Hitre reže** na tipkah od 5 do 0: bombe, povoj, prva pomoč in energijska pijača so ves čas vidni pod zdravjem. V nahrbtniku jih lahko prerazporediš.
-- **Energijska pijača** zdaj opazno deluje: zdravje počasi raste, tek pa je 10 % hitrejši (tablete in adrenalin 15 %). Napis pokaže, koliko časa še traja.
-- **Smer strelov** se bolje sliši, dodana pa je tudi oznaka okoli namerka in na kompasu.
+- **Dvojno orožje** po vrnitvi v igro je odpravljeno: pred očmi se je še naprej risalo orožje soigralca, ki si ga gledal po smrti.
+- **Skale**: skoznje se ne vidi več, krogle pa zadenejo točno tisto, kar vidiš. Prej je bil ob robovih nevidni zid.
+- **Merki** so veliko pogostejši, predvsem rdeča pika in 2x. Pogosto ležijo kar ob orožju.
+- **Namerek izgine**, ko meriš z mehanskim merkom.
 
 ### Kako začneš
 

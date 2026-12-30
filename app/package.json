@@ -1,7 +1,7 @@
 {
   "name": "zadnji-krog",
   "productName": "Zadnji krog",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Zadnji krog: skupaj proti petdesetim botom",
   "author": "Zadnji krog",
   "main": "main.cjs",

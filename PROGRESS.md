@@ -49,3 +49,10 @@
 - **Izdaja v1.1** je na GitHubu (tek 52817842784, brez preizkusa na Windowsu po želji uporabnika). Prvi poskus (52815043678): igra enega igralca na Windowsu uspešna, pri dveh igralcih je strežnik na preobremenjenem računalniku GitHub potekel; isti preizkus v Electronu na Linuxu je v celoti uspel.
 - `test/win.mjs` med zagonom strežnika riše redkeje; `windows.yml` ima vhod `preizkus=ne`.
 - Naslednje: odziv uporabnika na 1.1, nato izbira dodatkov iz `PREGLED.md`.
+
+## 20:10 UTC, različica 1.2 (preizkus uporabnika s prijatelji)
+- **Dvojno orožje**: `spF` (koga gledam skozi oči) po vrnitvi ni bil ponastavljen, zato se je orožje soigralca risalo pred kamero. Popravek v `camera()`.
+- **Skale** (`src/shared/rocks.js`): ena oblika za sliko, trke, hojo in strele (tip trka 3, `_rockRay`, `rockH`, `rockR`). Prej je bila slika do 30 % širša od valja. Oči v prvi osebi se odmaknejo od vsake trdne stvari (`pushOut` 0,12 m).
+- **Merki**: rdečih pik okoli 250 na karti (prej 50), 2x okoli 90 (prej 25), 4x okoli 40; 24 % orožij ima merek ob sebi.
+- Pri mehanskih merkih ni več bele pike; vse muhe kažejo v sredino (`test/muhe.mjs`).
+- `PROTO` je 5. Novi testi: `test/skale.mjs`, `test/ponovno.mjs`, `test/muhe.mjs`.

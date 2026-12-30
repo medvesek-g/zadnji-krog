@@ -65,13 +65,14 @@ export function tryVault(W, c, dx, dz) {
   for (const d of probe) { const t = col.support(c.x + dx * d, c.z + dz * d, 0.12, c.y + (c.ground ? 1.75 : 1.3)); if (t > c.y + 0.5 && t > top) { top = t; dHit = d; break; } }
   if (top === -Infinity) return false;
   const qx = c.x + dx * (dHit + 0.12), qz = c.z + dz * (dHit + 0.12);
-  if (!col.free(qx, qz, 0.2, top + 0.06, top + 1.05)) return false; // ni prostora nad oviro
+  const rk = col.type[col.supId] === 3 && top > W.terrain.h(qx, qz) + 0.3 ? 0.4 : 0; // skala se proti sredini še dviga
+  if (!col.free(qx, qz, 0.2, top + 0.06 + rk, top + 1.05)) return false; // ni prostora nad oviro
   // kako globoka je ovira?
   let ex = 0, ez = 0, ey = 0, ok = false;
   for (let d = dHit + 0.55; d <= dHit + 1.35; d += 0.2) {
-    const x = c.x + dx * d, z = c.z + dz * d, g = Math.max(W.terrain.h(x, z), col.support(x, z, 0.2, top + 0.1));
+    const x = c.x + dx * d, z = c.z + dz * d, g = Math.max(W.terrain.h(x, z), col.support(x, z, 0.2, top + 0.1 + rk));
     if (g > top - 0.25) { if (d > dHit + 0.7 || g > top + 0.05) { // stopi na vrh
-      const y = Math.max(g, top); if (col.free(x, z, PR, y + 0.1, y + 1.2)) { ex = x; ez = z; ey = y; ok = true; } break; } continue; }
+      const y = Math.max(g, top); if (col.free(x, z, PR, y + 0.1 + rk, y + 1.2)) { ex = x; ez = z; ey = y; ok = true; } break; } continue; }
     if (col.free(x, z, PR + 0.02, Math.max(g, top - 1.4) + STEP, top + 1.05)) { ex = x; ez = z; ey = Math.max(g, top - 1.2); ok = true; break; }
   }
   if (!ok) return false;

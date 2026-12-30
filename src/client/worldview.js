@@ -1,4 +1,5 @@
 // Izris sveta
+import { rockR, RX, RY } from '../shared/rocks.js';
 import * as THREE from 'three';
 import { HALF, SEA, WORLD, BRIDGES, placeById } from '../shared/mapdef.js';
 import { TN, CELL, SN, buildSplat, onBridge } from '../shared/terrain.js';
@@ -185,7 +186,7 @@ export class WorldView {
       }` }); m.alphaToCoverage = true;
     const far = new THREE.Mesh(g, m); far.frustumCulled = false; this.treeFar = far; this.group.add(far);
     // skale
-    this.rockG = [0, 1, 2, 3, 4, 5].map((kk) => { const k = kk % 3, s = new THREE.IcosahedronGeometry(1, kk < 3 ? 3 : 1), P = s.attributes.position, n = rng(40 + k), pl = Array.from({ length: 9 }, () => { const v = new THREE.Vector3(n() - 0.5, n() - 0.5, n() - 0.5).normalize(); return [v, 0.62 + n() * 0.3]; }), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let r = 1; for (const [a, d] of pl) { const c = v.dot(a); if (c > d) r = Math.min(r, d / c); } P.setXYZ(i, v.x * r * 1.12, v.y * r * 0.82, v.z * r); } s.computeVertexNormals(); const G = new Geo(); G.add(s, new THREE.Matrix4(), G.mat('rockM', [0x8d887c, 0x7f7a70, 0x96907f][k])); return G.build(); });
+    this.rockG = [0, 1, 2, 3, 4, 5].map((kk) => { const k = kk % 3, s = new THREE.IcosahedronGeometry(1, kk < 3 ? 3 : 1), P = s.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); const r = rockR(k, v.x, v.y, v.z); P.setXYZ(i, v.x * r * RX, v.y * r * RY, v.z * r); } s.computeVertexNormals(); const G = new Geo(); G.add(s, new THREE.Matrix4(), G.mat('rockM', [0x8d887c, 0x7f7a70, 0x96907f][k])); return G.build(); });
     this.rockM = this.rockG.map((g, k) => { const l = W.rocks.length, i = new THREE.InstancedMesh(g, this.staticMat, l); i.frustumCulled = false; i.castShadow = k < 3; i.receiveShadow = true; i.count = 0; this.group.add(i); return i; });
     // grmi
     { const r = rng(9), L = []; for (let i = 0; i < 13; i++) { const a = r() * 6.28, d = r() * 0.55, s = 0.95 + r() * 0.5; L.push({ p: [Math.cos(a) * d, 0.42 + r() * 0.35, Math.sin(a) * d], q: new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.1, r() * 6.28, r() * 6.28)), w: s, h: s, cell: [1, 1], o: [0, -0.1, 0], c: 0.72 + r() * 0.35, sw: 0.5 }); } this.bushM = new THREE.InstancedMesh(this.cards(L), lm, 700); this.bushM.customDepthMaterial = dm; this.bushM.frustumCulled = false; this.bushM.castShadow = this.bushM.receiveShadow = true; this.bushM.count = 0; this.group.add(this.bushM); }

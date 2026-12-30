@@ -45,7 +45,7 @@ arm('vest1', 'Jopič (st. 1)', 'vest', 1, 200, 0.3, 14); arm('vest2', 'Jopič (s
 add('pack1', { n: 'Nahrbtnik (st. 1)', cat: 'pack', lvl: 1, cap: 150, rar: 13, wt: 0 }); add('pack2', { n: 'Nahrbtnik (st. 2)', cat: 'pack', lvl: 2, cap: 200, rar: 7, wt: 0 }); add('pack3', { n: 'Nahrbtnik (st. 3)', cat: 'pack', lvl: 3, cap: 250, rar: 1.5, wt: 0 });
 // --- dodatki
 const att = (k, n, slot, o, rar) => add(k, { n, cat: 'att', slot, wt: 6, rar, ...o });
-att('red', 'Rdeča pika', 'sight', { z: 1.4 }, 12); att('x2', '2x daljnogled', 'sight', { z: 2 }, 8); att('x4', '4x daljnogled', 'sight', { z: 4 }, 6); att('x6', '6x daljnogled', 'sight', { z: 6 }, 2.5); att('x8', '8x daljnogled', 'sight', { z: 8 }, 1.5);
+att('red', 'Rdeča pika', 'sight', { z: 1.4 }, 30); att('x2', '2x daljnogled', 'sight', { z: 2 }, 14); att('x4', '4x daljnogled', 'sight', { z: 4 }, 9); att('x6', '6x daljnogled', 'sight', { z: 6 }, 2.5); att('x8', '8x daljnogled', 'sight', { z: 8 }, 1.5);
 att('comp', 'Kompenzator', 'muzzle', { rec: 0.78 }, 8); att('supp', 'Dušilec', 'muzzle', { quiet: 1 }, 4); att('grip', 'Prednji ročaj', 'grip', { rec: 0.82 }, 9); att('xmag', 'Podaljšan nabojnik', 'mag', { rl: 0.88 }, 9);
 add('ghillie', { n: 'Kamuflaža', cat: 'none', rar: 0 });
 
@@ -81,11 +81,11 @@ export function genLoot(spots, r, col) {
   const out = []; const put = (s, id, n, ox = 0, oz = 0) => { if ((ox || oz) && col) { let q = 0; for (; q < 4 && !free(s, ox, oz); q++) [ox, oz] = [oz, -ox]; if (q === 4) { ox *= 0.35; oz *= 0.35; } } out.push({ i: out.length, id, n, x: s[0] + ox, y: s[1], z: s[2] + oz }); };
   for (const s of spots) {
     const tier = s[3]; if (r() > (tier === 3 ? 0.62 : tier === 2 ? 0.47 : 0.52)) continue; const k = r();
-    if (k < 0.33) { const w = pickW(r, POOLS.weapon, tier); put(s, w.id, 1); if (w.ammo) { const a = I[ID[w.ammo]]; put(s, a.id, a.box, 0.42, 0.1); if (r() < 0.7) put(s, a.id, a.box, 0.3, 0.42); } }
-    else if (k < 0.47) { const a = pickW(r, POOLS.ammo, tier); put(s, a.id, a.box); }
-    else if (k < 0.66) { const a = pickW(r, POOLS.heal, tier); put(s, a.id, a.stack); if (r() < 0.25) { const b = pickW(r, POOLS.heal, tier); put(s, b.id, b.stack, 0.4, 0.1); } }
-    else if (k < 0.84) put(s, pickW(r, POOLS.armor, tier).id, 1);
-    else if (k < 0.93) put(s, pickW(r, POOLS.att, tier).id, 1);
+    if (k < 0.33) { const w = pickW(r, POOLS.weapon, tier); put(s, w.id, 1); if (w.ammo) { const a = I[ID[w.ammo]]; put(s, a.id, a.box, 0.42, 0.1); if (r() < 0.7) put(s, a.id, a.box, 0.3, 0.42); } const q = w.att?.sight; if (q && r() < 0.24) put(s, ID[q.includes('x2') && r() < 0.3 ? 'x2' : 'red'], 1, -0.36, 0.16); } // merek ob orožju
+    else if (k < 0.45) { const a = pickW(r, POOLS.ammo, tier); put(s, a.id, a.box); }
+    else if (k < 0.64) { const a = pickW(r, POOLS.heal, tier); put(s, a.id, a.stack); if (r() < 0.25) { const b = pickW(r, POOLS.heal, tier); put(s, b.id, b.stack, 0.4, 0.1); } }
+    else if (k < 0.82) put(s, pickW(r, POOLS.armor, tier).id, 1);
+    else if (k < 0.935) put(s, pickW(r, POOLS.att, tier).id, 1);
     else put(s, pickW(r, POOLS.throw, tier).id, 1);
   }
   return out;

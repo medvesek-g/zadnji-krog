@@ -1,6 +1,7 @@
 // Trki: zasukane škatle in valji v mreži 8 m; žarki, krogi, podpora
 import { HALF, WORLD } from './mapdef.js';
 import { MATS, MAT_IDS } from './prefabs.js';
+import { ROCKS, ROCK_MAX, RX, RY, rockTop, rockReach } from './rocks.js';
 export const GC = 8, GN = WORLD / GC;
 const SURF = MAT_IDS.map((k) => MATS[k][2]);
 export const surfaceOf = (m) => SURF[m] || 'stone';
@@ -9,7 +10,7 @@ export class Collision {
   constructor(W) {
     this.W = W; this.T = W.terrain; this.doorOpen = new Uint8Array(W.doors.length);
     let n = 0; for (const p of W.placements) n += p.prefab.boxes.length + p.prefab.cyls.length + p.prefab.doors.length; n += W.trees.length + W.rocks.length;
-    this.n = 0; this.type = new Uint8Array(n); // 0 škatla, 1 valj, 2 vrata
+    this.n = 0; this.type = new Uint8Array(n); // 0 škatla, 1 valj, 3 skala
     this.b = new Float32Array(n * 6); this.wy0 = new Float32Array(n); this.wy1 = new Float32Array(n); this.pl = new Int32Array(n); this.mat = new Uint8Array(n); this.see = new Uint8Array(n); this.door = new Int32Array(n).fill(-1);
     const P = W.placements, m = P.length; this.px = new Float64Array(m); this.pz = new Float64Array(m); this.pc = new Float64Array(m); this.ps = new Float64Array(m);
     P.forEach((p, i) => { this.px[i] = p.x; this.pz[i] = p.z; this.pc[i] = p.c; this.ps[i] = p.s; });
@@ -36,12 +37,12 @@ export class Collision {
     this.treeBase = this.n;
     W.trees.forEach((t) => { const r = (t.t === 0 ? 0.26 : t.t === 1 ? 0.32 : 0.2) * t.s; const i = add(1, [t.x, t.z, r, 0, (t.t === 3 ? 4 : 6) * t.s, 0], t.y, -1, MAT_IDS.indexOf('darkwood'), 0); reg(i, t.x - r, t.z - r, t.x + r, t.z + r); });
     this.rockBase = this.n;
-    W.rocks.forEach((t) => { const r = 0.82 * t.s; const i = add(1, [t.x, t.z, r, -0.5, 0.92 * t.s, 0], t.y, -1, MAT_IDS.indexOf('stone'), 0); reg(i, t.x - r, t.z - r, t.x + r, t.z + r); });
+    this.rocks = W.rocks.map((t) => { const [mr, mh] = ROCK_MAX[t.t], r = mr * t.s, i = add(3, [t.x, t.z, r, 0, mh * t.s, 0], t.y, -1, MAT_IDS.indexOf('stone'), 0); this.wy0[i] = t.y - 0.5 * t.s; reg(i, t.x - r, t.z - r, t.x + r, t.z + r); return { x: t.x, y: t.y, z: t.z, s: t.s, k: t.t, c: Math.cos(t.r), n: Math.sin(t.r) }; });
     // stisnjena mreža
     this.start = new Int32Array(GN * GN + 1); let tot = 0; for (let k = 0; k < GN * GN; k++) { this.start[k] = tot; if (cells[k]) tot += cells[k].length; } this.start[GN * GN] = tot;
     this.items = new Int32Array(tot); let o = 0; for (let k = 0; k < GN * GN; k++) if (cells[k]) for (const v of cells[k]) this.items[o++] = v;
     this.stamp = new Int32Array(n); this.tick = 1; this.hit = { t: 0, nx: 0, ny: 0, nz: 0, id: -1, kind: 0, mat: 0 };
-    this._push = { x: 0, z: 0, hit: false };
+    this._push = { x: 0, z: 0, hit: false }; this._rn = [0, 1, 0];
   }
   setDoor(id, open) { this.doorOpen[id] = open ? 1 : 0; }
 
@@ -54,7 +55,7 @@ export class Collision {
       for (let q = start[k]; q < start[k + 1]; q++) {
         const id = items[q]; if (wy1[id] <= y0 || wy0[id] >= y1) continue; const di = door[id]; if (di >= 0 && doorOpen[di]) continue;
         const p = pl[id], o6 = id * 6;
-        if (p < 0) { const dx = x - b[o6], dz = z - b[o6 + 1], R = r + b[o6 + 2], d2 = dx * dx + dz * dz; if (d2 < R * R) { const d = Math.sqrt(d2) || 1e-4; x = b[o6] + (dx / d) * R; z = b[o6 + 1] + (dz / d) * R; o.hit = true; } continue; }
+        if (p < 0) { const dx = x - b[o6], dz = z - b[o6 + 1], d2 = dx * dx + dz * dz; let R = r + b[o6 + 2]; if (d2 < R * R) { const d = Math.sqrt(d2) || 1e-4; if (type[id] === 3) { R = this.rockR(this.rocks[id - this.rockBase], dx / d, dz / d, r > 0.25 ? Math.min(y0, y1 - 0.34) : y0, y1); if (!R || d >= (R += r * 1.12)) continue; } x = b[o6] + (dx / d) * R; z = b[o6 + 1] + (dz / d) * R; o.hit = true; } continue; }
         const c = this.pc[p], s = this.ps[p], dx = x - this.px[p], dz = z - this.pz[p]; let lx = dx * c - dz * s, lz = dx * s + dz * c;
         if (type[id] === 1) { const ex = lx - b[o6], ez = lz - b[o6 + 1], R = r + b[o6 + 2], d2 = ex * ex + ez * ez; if (d2 >= R * R) continue; const d = Math.sqrt(d2) || 1e-4; lx = b[o6] + (ex / d) * R; lz = b[o6 + 1] + (ez / d) * R; }
         else {
@@ -72,8 +73,17 @@ export class Collision {
   support(x, z, r, yMax) {
     let best = -Infinity; const { b, wy1, pl, type, door, items, start } = this;
     const i0 = Math.max(0, Math.floor((x - r + HALF) / GC)), i1 = Math.min(GN - 1, Math.floor((x + r + HALF) / GC)), j0 = Math.max(0, Math.floor((z - r + HALF) / GC)), j1 = Math.min(GN - 1, Math.floor((z + r + HALF) / GC));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GN + i; for (let q = start[k]; q < start[k + 1]; q++) { const id = items[q], t = wy1[id]; if (t > yMax || t <= best || door[id] >= 0) continue; if (this._over(id, x, z, r)) { best = t; this.supId = id; } } }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GN + i; for (let q = start[k]; q < start[k + 1]; q++) { const id = items[q]; let t = wy1[id]; if (type[id] === 3) { if (t <= best) continue; t = this.rockH(id, x, z); if (t <= yMax && t > best) { best = t; this.supId = id; } continue; } if (t > yMax || t <= best || door[id] >= 0) continue; if (this._over(id, x, z, r)) { best = t; this.supId = id; } } }
     return best;
+  }
+  // skala: višina površja v točki in doseg v smeri (ux, uz) med višinama y0 in y1
+  rockH(id, x, z) { const q = this.rocks[id - this.rockBase], dx = (x - q.x) / q.s, dz = (z - q.z) / q.s; return q.y + q.s * rockTop(q.k, dx * q.c - dz * q.n, dx * q.n + dz * q.c); }
+  rockR(q, ux, uz, y0, y1) { const lx = ux * q.c - uz * q.n, lz = ux * q.n + uz * q.c, a = (y0 - q.y) / q.s, e = (y1 - q.y) / q.s; let R = 0; for (let i = 0; i < 4; i++) { const h = a < 0 ? Math.min(e, a + (i / 3) * (0.25 - a)) : Math.min(e, a + i * 0.1); R = Math.max(R, rockReach(q.k, lx, lz, h)); } return R * q.s; }
+  _rockRay(q, ox, oy, oz, dx, dy, dz, max) { // vrne razdaljo ali -1; normala v this._rn
+    const s = q.s, ex = ox - q.x, ez = oz - q.z, x = (ex * q.c - ez * q.n) / (s * RX), y = (oy - q.y) / (s * RY), z = (ex * q.n + ez * q.c) / s, u = (dx * q.c - dz * q.n) / (s * RX), v = dy / (s * RY), w = (dx * q.n + dz * q.c) / s;
+    const A = u * u + v * v + w * w, B = x * u + y * v + z * w, D = B * B - A * (x * x + y * y + z * z - 1); if (D <= 0) return -1; const h = Math.sqrt(D); let t0 = (-B - h) / A, t1 = (-B + h) / A, a = x + u * t0, b = y + v * t0, c = z + w * t0;
+    for (const P of ROCKS[q.k]) { const e = P[0] * u + P[1] * v + P[2] * w, n = P[3] - P[0] * x - P[1] * y - P[2] * z; if (e > 1e-9) t1 = Math.min(t1, n / e); else if (e < -1e-9) { if (n / e > t0) { t0 = n / e; a = P[0]; b = P[1]; c = P[2]; } } else if (n < 0) return -1; if (t0 > t1) return -1; }
+    if (t0 <= 1e-4 || t0 >= max) return -1; a /= RX; b /= RY; const l = Math.hypot(a, b, c) || 1; this._rn[0] = (a * q.c + c * q.n) / l; this._rn[1] = b / l; this._rn[2] = (c * q.c - a * q.n) / l; return t0;
   }
   _over(id, x, z, r) {
     const { b, pl, type } = this, p = pl[id], o6 = id * 6;
@@ -86,7 +96,7 @@ export class Collision {
   ceiling(x, z, r, yMin, yMax) {
     let best = yMax; const { wy0, wy1, door, items, start } = this;
     const i0 = Math.max(0, Math.floor((x - r + HALF) / GC)), i1 = Math.min(GN - 1, Math.floor((x + r + HALF) / GC)), j0 = Math.max(0, Math.floor((z - r + HALF) / GC)), j1 = Math.min(GN - 1, Math.floor((z + r + HALF) / GC));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GN + i; for (let q = start[k]; q < start[k + 1]; q++) { const id = items[q]; if (wy1[id] <= yMin || wy0[id] >= best || door[id] >= 0) continue; if (this._over(id, x, z, r)) best = Math.max(yMin, wy0[id]); } }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GN + i; for (let q = start[k]; q < start[k + 1]; q++) { const id = items[q]; if (wy1[id] <= yMin || wy0[id] >= best || door[id] >= 0) continue; if (this.type[id] === 3) { if (this.rockH(id, x, z) > yMin) best = yMin; continue; } if (this._over(id, x, z, r)) best = Math.max(yMin, wy0[id]); } }
     return best;
   }
   free(x, z, r, y0, y1) { return !this.pushOut(x, z, r, y0, y1); }
@@ -109,6 +119,7 @@ export class Collision {
           const e = items[q]; if (stamp[e] === st) continue; if (wy1[e] < ylo || wy0[e] > yhi) continue; stamp[e] = st; if (bullets && see[e]) continue; const dd = door[e]; if (dd >= 0 && doorOpen[dd]) continue;
           const p = pl[e], o6 = e * 6; let lx, lz, lvx, lvz, c = 1, s = 0;
           if (p < 0) { lx = ox; lz = oz; lvx = dx; lvz = dz; } else { c = this.pc[p]; s = this.ps[p]; const ax = ox - this.px[p], az = oz - this.pz[p]; lx = ax * c - az * s; lz = ax * s + az * c; lvx = dx * c - dz * s; lvz = dx * s + dz * c; }
+          if (type[e] === 3) { const t = this._rockRay(this.rocks[e - this.rockBase], ox, oy, oz, dx, dy, dz, best); if (t > 0) { best = t; id = e; kind = 2; [lnx, lny, lnz] = this._rn; } continue; }
           if (type[e] === 1) {
             const ex = lx - b[o6], ez = lz - b[o6 + 1], R = b[o6 + 2], A = lvx * lvx + lvz * lvz, B = ex * lvx + ez * lvz, C = ex * ex + ez * ez - R * R, y0 = wy0[e], y1 = wy1[e];
             if (A > 1e-9) { const D = B * B - A * C; if (D > 0) { const t = (-B - Math.sqrt(D)) / A, y = oy + dy * t; if (t > 1e-4 && t < best && y > y0 && y < y1) { best = t; id = e; kind = 2; const nx = (ex + lvx * t) / R, nz = (ez + lvz * t) / R; lnx = nx * c + nz * s; lnz = -nx * s + nz * c; lny = 0; } } }
