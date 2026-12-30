@@ -1,0 +1,10 @@
+// Odigra cele tekme samo z boti (0 ljudi) ali s statičnimi "ljudmi"
+import { buildWorld } from '../src/shared/world.js'; import { Nav } from '../src/sim/nav.js'; import { Sim, ZONES } from '../src/sim/sim.js'; import { ITEMS } from '../src/shared/items.js';
+const seeds = (process.argv[2] || '1,2').split(',').map(Number), W = buildWorld(), nav = new Nav(W);
+for (const seed of seeds) {
+  const s = new Sim(W, nav, { seed, bots: 54, squad: process.argv[3] || 'mix', diff: +(process.argv[4] ?? 1), speed: 1 }); s.setup([]); const t0 = performance.now(), dt = 1 / 30; let mxTick = 0, slow = 0, nTick = 0; const kills = {}, tl = []; let lastA = 0, deathsBy = {}, nan = 0, dists = []; const ev = {};
+  while (!s.ended && s.t < 2400) { const a = performance.now(); s.tick(dt); const d = performance.now() - a; nTick++; if (d > mxTick) mxTick = d; if (d > 30) slow++; for (const e of s.out) { ev[e[0]] = (ev[e[0]] || 0) + 1; if (e[0] === 'kill') { const w = typeof e[3] === 'number' ? ITEMS[e[3]].key : e[3]; kills[w] = (kills[w] || 0) + 1; dists.push(e[5]); } } s.out.length = 0; s.shots.length = 0; if (s.t - lastA > 60) { lastA = s.t; tl.push(Math.round(s.t) + 's:' + s.aliveN + '/z' + s.zone.i); } for (const c of s.chars) if (!Number.isFinite(c.x + c.y + c.z + c.yaw + c.pitch + c.hp)) nan++; }
+  dists.sort((a, b) => a - b); const win = s.chars.filter((c) => !c.dead).map((c) => c.name + ' ' + c.kills); const under = s.chars.filter((c) => !c.dead && c.y < W.terrain.h(c.x, c.z) - 1).length;
+  console.log(`seme ${seed}: konec t=${s.t | 0}s zmaga=[${win}] realno=${((performance.now() - t0) / 1000).toFixed(1)}s povp tick=${((performance.now() - t0) / nTick).toFixed(2)}ms max=${mxTick.toFixed(0)} počasnih=${slow} NaN=${nan} pod=${under} zataknjeni=${s.stuckN || 0}`); console.log('  živi:', tl.join(' ')); console.log('  uboji:', JSON.stringify(kills), 'mediana razdalje', dists[dists.length >> 1], 'max', dists[dists.length - 1], 'dogodki', JSON.stringify(ev)); if (s.stuckLog) console.log('  ', JSON.stringify(s.stuckLog.slice(0, 40)));
+}
+void ZONES;
