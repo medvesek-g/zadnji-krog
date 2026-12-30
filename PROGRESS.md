@@ -34,3 +34,7 @@
 - **Zadnji pregled pred izdajo** je končan: trije preizkuševalci (gibi in svet, boj in vmesnik, večigralstvo) in celotna regresija. Popravljeno: potopljeno vozilo ne eksplodira, izstop ne gre čez ograjo, ozke reže med živimi mejami, ponovna povezava istega igralca, strožje preverjanje sporočil, miška po smrti z odprtim nahrbtnikom, HUD pod rezultati, orožje na izbrano režo.
 - Novi testi: `test/vozila.mjs` (potop, povoženje, trk, eksplozija), `test/dostop.mjs` (ali boti pridejo do vsake stavbe).
 - Preizkus na Windowsu z exe in strežnikom je v celoti uspel (tek 52801486822). Izdaja: delovni tok `windows.yml` z `izdaja=v1.0`.
+
+## 17:47 UTC
+- **Izdaja v1.0** je na GitHubu (Releases): `Zadnji-krog.exe`, `zadnji-krog-brskalnik.zip`, `PREBERI.txt`. Preizkus na Windowsu uspešen (tek 52804270127), preneseni datoteki preverjeni. Zasebna stran z igro je posodobljena na isto kodo.
+- Naslednje: odziv uporabnika po preizkusu na Windowsu, nato izbira dodatkov iz `PREGLED.md`. Nova izdaja: `windows.yml` z `izdaja=v1.1`.
