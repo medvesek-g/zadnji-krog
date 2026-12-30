@@ -1,6 +1,6 @@
 // Podrobna čelada, jopič in nahrbtnik (Kit). Naprej je -z; izhodišče čelade je sredina glave, jopiča in nahrbtnika prsna kost.
 import * as THREE from 'three'; import { Kit, M } from './kit.js'; import { HELM, VEST, PACK } from './guns.js';
-const cl = (c, camo = 0) => [c, camo, 0.9, 5], dk = (c, k) => { const q = new THREE.Color(c).multiplyScalar(k); return q.getHex(); }, WEB = cl(0x24261f), { P, D, H, GL } = M, cache = {};
+const cl = (c, camo = 0) => [c, camo, 0.9, 7], dk = (c, k) => { const q = new THREE.Color(c).multiplyScalar(k); return q.getHex(); }, WEB = cl(0x24261f), { P, D, H, GL } = M, cache = {};
 const flat = (k, z, t, pts, m, b, tilt = 0) => k.rot([0, 1, 0], Math.PI / 2, 0, 0, z, (q) => (tilt ? q.rot([0, 0, 1], tilt, 0, 0, 0, (r) => r.prof(pts, t, m, { b })) : q.prof(pts, t, m, { b }))); // obris v ravnini x-y
 const strap = (k, x, w, L, t, m) => { const n = L.length, N = L.map((p, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }); return k.prof([...L, ...L.map((p, i) => [p[0] + N[i][0] * t, p[1] + N[i][1] * t]).reverse()], w, m, { x, b: 0.002, sm: 60 }); };
 const arc = (L) => { const c = new THREE.CatmullRomCurve3(L.map(([z, y]) => new THREE.Vector3(0, y, z))); return c.getPoints(14).map((p) => [p.z, p.y]); };
