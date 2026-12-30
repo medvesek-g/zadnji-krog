@@ -1,5 +1,7 @@
 # Zadnji krog: stanje
-- Svet, sim, boti, gostitelj, odjemalec (game.js, hud.js, main.js, fx.js, audio.js, vehview.js) napisani in delujejo v brskalniku.
-- Gradnja: `node build.mjs` (objava) ali `node build.mjs --dev` (razvojna, z `window.__app`, `window.__ID` in ukazi v delavcu).
-- Testi: test/play.mjs (pomočnik), first.mjs, ground.mjs, ads.mjs, multi.mjs peer|ws, simtest.mjs, hosttest.mjs, navtest.mjs, pathtest.mjs.
-- Sledi: test cele tekme v brskalniku, testiranje s Sonnet 5.6, grafična nadgradnja, objava artefakta + zip.
+- Igra deluje (sam proti botom, soba s kodo P2P, strežnik LAN). Prva različica je na zasebni strani (slug 4374dbbe-42c9-42d6-b048-838f9af8f4bd; za posodobitev get_artifact -> base_version -> publish_files dist/index.html).
+- Gradnja: `node build.mjs` (objava) ali `node build.mjs --dev` (razvojna, z `window.__app`, `window.__ID` in ukazi v delavcu). Pred objavo VEDNO zgradi brez --dev in poženi test/prod.mjs.
+- Testi: test/play.mjs (pomočnik), first, ground, ads, poses, veh, wx (vreme), look, match (samodejni igralec, `GND=1`), multi peer|ws, prod, simtest, hosttest, navtest, pathtest.
+- Narejeno po prvi objavi: končna obdelava slike (post.js), vozila s stekli, vreme po semenu tekme, popravek daljnogleda, čepeča drža.
+- Teče: trije preizkuševalci Sonnet 5.6 v /home/user/qa/{boj,svet,soba} (poročila -> popravki v /home/user/game).
+- Sledi: popravki po poročilih, drugi krog preizkusov, končna gradnja, posodobitev strani, zip (index.html, server.mjs, navodila, izvorna koda), PROGRESS.
