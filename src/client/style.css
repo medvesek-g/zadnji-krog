@@ -85,4 +85,4 @@ button:disabled{opacity:.5;cursor:default}
 .dw h3{font:600 1.35rem/1 var(--f);color:var(--mut)}.srv{display:grid;gap:.5rem}.srv button{display:grid;grid-template-columns:1fr auto auto;gap:1.2rem;align-items:baseline;padding:.7rem 1rem;border-radius:3px;background:rgba(236,230,211,.12);text-align:left;font-size:1.3rem}.srv button:hover{background:rgba(236,230,211,.24)}.srv small,.srv span{color:var(--mut)}.dw .jn input{text-transform:none;letter-spacing:.04em}
 .pls button{padding:.15rem .7rem;border:1px solid var(--line);border-radius:3px;font-size:1.05rem;font-weight:500}.pls button:hover{background:rgba(236,230,211,.16)}.pls>.em:not(:first-child){padding-top:.5rem}
 
-.lb2 footer{position:sticky;bottom:0;padding:.8rem 0;background:linear-gradient(0deg,rgba(18,22,15,.97) 70%,rgba(18,22,15,0))}
+.lb2 footer{position:sticky;bottom:0;padding:.8rem 0;background:linear-gradient(90deg,rgba(18,22,15,.96) 45%,rgba(18,22,15,0))}
