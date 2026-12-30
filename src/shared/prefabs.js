@@ -72,6 +72,7 @@ class PB {
   }
   windowFrame(axis, c, l, r, y0, y1, t) {
     const f = 0.07, d = t / 2 + 0.03, B = (p0, p1, a, b) => { if (axis === 'x') this.box(p0, a, c - d, p1, b, c + d, 'trim', { ns: 1, lod: 2 }); else this.box(c - d, a, p0, c + d, b, p1, 'trim', { ns: 1, lod: 2 }); };
+    if (axis === 'x') this.vis.push({ k: 'win', b: [l, y0, c - t * 0.2, r, y1, c + t * 0.2] }); else this.vis.push({ k: 'win', b: [c - t * 0.2, y0, l, c + t * 0.2, y1, r] });
     B(l - f, r + f, y0 - f, y0); B(l - f, r + f, y1, y1 + f); B(l - f, l, y0, y1); B(r, r + f, y0, y1);
   }
   door(axis, c, p, y, w = 1.1, h = 2.15, o = {}) {
