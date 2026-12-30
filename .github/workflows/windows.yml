@@ -1,0 +1,46 @@
+name: Program za Windows
+# Sestavi Zadnji-krog.exe, ga na pravem Windowsu zažene in preizkusi; ob oznaki v* ga objavi pod Releases.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*', 'preizkus*']
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node build.mjs --app
+      - name: Orodja za pakiranje
+        working-directory: dist/app
+        run: npm install --no-audit --no-fund
+      - name: Pakiranje
+        working-directory: dist/app
+        run: npx electron-builder --win portable --x64 --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Preizkus na Windowsu
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+          node test/win.mjs
+      - name: Paket za brskalnik
+        shell: bash
+        run: |
+          mkdir -p izdaja/zadnji-krog/streznik
+          cp dist/index.html izdaja/zadnji-krog/zadnji-krog.html
+          cp dist/index.html dist/server.mjs paket/zazeni.bat paket/zazeni.sh izdaja/zadnji-krog/streznik/
+          cp paket/PREBERI.txt izdaja/zadnji-krog/
+          cp dist/app/dist/Zadnji-krog.exe paket/PREBERI.txt izdaja/
+          cd izdaja && 7z a -tzip zadnji-krog-brskalnik.zip zadnji-krog >/dev/null && ls -la
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: preizkus, path: 'slike/*.png', if-no-files-found: ignore, retention-days: 7 }
+      - name: Izdaja
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" izdaja/Zadnji-krog.exe izdaja/zadnji-krog-brskalnik.zip izdaja/PREBERI.txt --title "Zadnji krog ${GITHUB_REF_NAME#v}" --notes-file paket/IZDAJA.md
