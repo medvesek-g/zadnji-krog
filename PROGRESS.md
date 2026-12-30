@@ -44,3 +44,8 @@
 - **Energija** (`BOOST` v `motion.js`): 0,5 do 1,1 točke zdravja na sekundo ves čas trajanja, tek +10 ali +15 %, napis s preostalim časom nad zdravjem. Prej je bilo +5 % šele nad 60 % in 1 do 2 točki na 8 s.
 - **Smer strelov**: vsi zvoki v svetu gredo skozi HRTF, izza hrbta so bolj zamolkli; pok mimoidoče krogle prihaja iz strelčeve smeri (prej brez smeri). Oznake `shotDir`, `shotDirs` v `hud.js`, nastavitev `dirs`.
 - `PROTO` je 4: igralci potrebujejo isto različico. Novi testi: `test/reze.mjs tipke|energija|nahrbtnik`, `test/smer.mjs`.
+
+## 19:00 UTC
+- **Izdaja v1.1** je na GitHubu (tek 52817842784, brez preizkusa na Windowsu po želji uporabnika). Prvi poskus (52815043678): igra enega igralca na Windowsu uspešna, pri dveh igralcih je strežnik na preobremenjenem računalniku GitHub potekel; isti preizkus v Electronu na Linuxu je v celoti uspel.
+- `test/win.mjs` med zagonom strežnika riše redkeje; `windows.yml` ima vhod `preizkus=ne`.
+- Naslednje: odziv uporabnika na 1.1, nato izbira dodatkov iz `PREGLED.md`.
