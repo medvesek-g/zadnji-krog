@@ -5,13 +5,14 @@ import { rng } from './rng.js';
 export const MATS = {
   plaster:  [0xd9cfbb, 'plaster', 'stone'], brick: [0xa06f5a, 'brick', 'stone'], concrete: [0x9c9c96, 'concrete', 'stone'],
   stone:    [0x8d8a80, 'stoneb', 'stone'],  wood: [0x8a6238, 'planks', 'wood'],   darkwood: [0x54402c, 'planks', 'wood'],
-  roof:     [0x9b4a34, 'tiles', 'stone'],   roofd: [0x59514c, 'tiles', 'stone'],  metal: [0x7d868c, 'metal', 'metal'],
+  roof:     [0x8c4f3c, 'tiles', 'stone'],   roofd: [0x59514c, 'tiles', 'stone'],  metal: [0x7d868c, 'metal', 'metal'],
   corr:     [0x8f9a9d, 'corr', 'metal'],    floorw: [0xa1764a, 'parquet', 'wood'], tile: [0xc9c6bd, 'ftile', 'stone'],
   inner:    [0xe6dfd0, 'plaster', 'stone'], ceil: [0xeae6dc, 'plaster', 'stone'],  dark: [0x2e3234, 'metal', 'metal'],
   asphalt:  [0x55575a, 'concrete', 'stone'], fabric: [0x7b8a5a, 'fabric', 'dirt'], sand: [0xb7a477, 'fabric', 'dirt'],
   hay:      [0xcdaa4d, 'hay', 'dirt'],      white: [0xf2f0ea, 'plaster', 'stone'], red: [0xb23a2e, 'metal', 'metal'],
   yellow:   [0xd9a522, 'metal', 'metal'],   rust: [0x8a5236, 'corr', 'metal'],     rubber: [0x2a2a2c, 'plain', 'dirt'],
   glow:     [0xfff0c0, 'plain', 'stone'],   green: [0x55703f, 'corr', 'metal'],    blue: [0x3b6388, 'corr', 'metal'],
+  veneer:   [0x8a6238, 'veneer', 'wood'],
   orange:   [0xc4692a, 'corr', 'metal'],    trim: [0xf0ece0, 'plain', 'wood'],
 };
 export const MAT_IDS = Object.keys(MATS);
@@ -29,7 +30,7 @@ class PB {
   box(x0, y0, z0, x1, y1, z1, m, o = {}) {
     if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) return this;
     if (!o.ns) this.boxes.push([x0, y0, z0, x1, y1, z1, MI[m], o.see ? 1 : 0]);
-    if (!o.nv) this.vis.push({ k: 'box', b: [x0, y0, z0, x1, y1, z1], m, mi: o.mi, out: o.out, lod: o.lod || 0, c: o.c, ci: o.ci });
+    if (!o.nv) this.vis.push({ k: 'box', b: [x0, y0, z0, x1, y1, z1], m, mi: o.mi, out: o.out, lod: o.lod || 0, c: o.c, ci: o.ci, far: o.far });
     return this;
   }
   cyl(x, z, r0, r1, y0, y1, m, o = {}) {
@@ -66,9 +67,13 @@ class PB {
     for (const q of ops) {
       const l = q.p - q.w / 2, r = q.p + q.w / 2;
       put(cur, l, 0, h); put(l, r, 0, q.y0); put(l, r, q.y1, h); cur = r;
-      if (q.win) this.windowFrame(axis, c, l, r, y + q.y0, y + q.y1, t);
+      if (q.win) { this.windowFrame(axis, c, l, r, y + q.y0, y + q.y1, t); const i = ops.indexOf(q), lg = l - (i ? ops[i - 1].p + ops[i - 1].w / 2 : a0), rg = (i < ops.length - 1 ? ops[i + 1].p - ops[i + 1].w / 2 : a1) - r; if (o.out) this.sill(axis, c, l, r, y + q.y0, y + q.y1, t, o.out[0] === '+' ? 1 : -1, q.w < 1.5 && lg > q.w * (i ? 1.12 : 0.62) && rg > q.w * (i < ops.length - 1 ? 1.12 : 0.62) ? this.pol : 0); }
     }
     put(cur, a1, 0, h);
+  }
+  sill(axis, c, l, r, y0, y1, t, sg, pol) { // zunanja polica in odprta polkna (samo izris)
+    const e = c + (sg * t) / 2, B = (p0, p1, a, b, d0, d1, m, o) => { const q0 = Math.min(e + sg * d0, e + sg * d1), q1 = Math.max(e + sg * d0, e + sg * d1); if (axis === 'x') this.box(p0, a, q0, p1, b, q1, m, { ns: 1, lod: 2, ...o }); else this.box(q0, a, p0, q1, b, p1, m, { ns: 1, lod: 2, ...o }); };
+    B(l - 0.1, r + 0.1, y0 - 0.1, y0 - 0.05, 0, 0.12, 'concrete', { c: 0xb9b5aa }); if (!pol) return; const w = (r - l) / 2 - 0.03, h = y1 - y0; for (const s of [0, 1]) { const a = s ? r + 0.09 : l - 0.09 - w, b = a + w; B(a, b, y0 - 0.02, y1 + 0.02, 0.015, 0.05, 'veneer', { c: pol }); for (const f of [0.08, 0.5, 0.86]) B(a + 0.03, b - 0.03, y0 + h * f, y0 + h * f + 0.07, 0.05, 0.066, 'veneer', { c: pol }); }
   }
   windowFrame(axis, c, l, r, y0, y1, t) {
     const f = 0.07, d = t / 2 + 0.03, B = (p0, p1, a, b) => { if (axis === 'x') this.box(p0, a, c - d, p1, b, c + d, 'trim', { ns: 1, lod: 2 }); else this.box(c - d, a, p0, c + d, b, p1, 'trim', { ns: 1, lod: 2 }); };
@@ -125,7 +130,7 @@ function plan(pb, S) {
           pb.link(A.node, nd); pb.link(nd, B.node); keep.push([A, nd], [B, nd]);
           if (dq) { ops.push({ p, w: dw, y0: 0, y1: 2.2 }); if (!dq[4]) { pb.nodes[nd].door = pb.doors.length; pb.door(ax, c, p, y, dw, 2.2, { m: S.doorM }); } }
         }
-        if (!isOpen) pb.wall(ax, c, lo, hi, y, wh, 0.14, inn, ops, { lod: 1 });
+        if (!isOpen) { const e0 = ax === 'z' ? Z0 : X0, e1 = ax === 'z' ? Z1 : X1; pb.wall(ax, c, Math.abs(lo - e0) < 0.01 ? lo + 0.06 : lo, Math.abs(hi - e1) < 0.01 ? hi - 0.06 : hi, y, wh, 0.14, inn, ops, { lod: 1 }); } // ne do zunanje ploskve, sicer se prekriva z njo
       }
     }
     // zunanji zidovi
@@ -268,20 +273,20 @@ function furnish(pb, q, y, segs, doorPts, placed, S) {
 }
 
 const WALLC = [0xe2d3b0, 0xd8b98a, 0xcfd6cf, 0xe0c0a6, 0xc7d0d8, 0xe8e2d2, 0xd9a98a, 0xbfc9ae];
-const ROOFX = [0, 0xb4493c, 0x4b4552, 0xa26d60, 0x8f8a86]; // rdeča, temna, rožnata, siva (varianta = 120*barva + oblika)
-const ROOFC = [0x9b4a34, 0x86402f, 0x6b4a3c, 0x5b5b60, 0xa65a3c];
+const ROOFX = [0, 0x96503f, 0x47444c, 0x8d6759, 0x85817c]; // rdeča, temna, rožnata, siva (varianta = 120*barva + oblika)
+const ROOFC = [0x8c4f3c, 0x7b4636, 0x674a3e, 0x56565b, 0x955a42], POLK = [0, 0x5a3b26, 0x44573f, 0x6a3a2c, 0, 0x73614a, 0x4d5a63]; // polkna
 
 const P = {
   cottage(pb) {
     const v = pb.variant % 3, r = pb.r, c = r.pick(WALLC), rc = ROOFX[Math.floor(pb.variant / 120)] || r.pick(ROOFC);
-    const m = v === 2 ? 'wood' : 'plaster';
+    const m = v === 2 ? 'wood' : 'plaster'; pb.pol = POLK[(pb.variant * 5 + 1) % 7];
     if (v === 1) return plan(pb, { w: 11, d: 7.5, c: m === 'wood' ? undefined : c, ext: m, roof: { k: 'gable', c: rc }, floors: [{ rooms: [['l', -5.5, -3.75, 0.4, 3.75, 'living'], ['k', 0.4, -3.75, 5.5, -0.2, 'kitchen'], ['b', 0.4, -0.2, 5.5, 3.75, 'bed']], doors: [['l', 'S', 0.35], ['l', 'k', 0.5], ['l', 'b', 0.4], ['k', 'N', 0.6]] }] });
     plan(pb, { w: 9, d: 7.5, c: m === 'wood' ? undefined : c, ext: m, roof: { k: 'gable', c: rc }, floors: [{ rooms: [['l', -4.5, -3.75, 0.5, 3.75, 'living'], ['b', 0.5, -3.75, 4.5, 0.1, 'bed'], ['k', 0.5, 0.1, 4.5, 3.75, 'kitchen']], doors: [['l', 'S', 0.5], ['l', 'b', 0.5], ['l', 'k', 0.5], ['k', 'E', 0.5]] }] });
     pb.box(-3.9, FL + WH, -1.2, -3.2, FL + WH + 3.4, -0.5, 'brick'); // dimnik
     return pb;
   },
   house2(pb) {
-    const v = pb.variant % 4, r = pb.r, c = r.pick(WALLC), rc = ROOFX[Math.floor(pb.variant / 120)] || r.pick(ROOFC), flat = v === 3, ext = v === 2 ? 'brick' : 'plaster';
+    const v = pb.variant % 4, r = pb.r, c = r.pick(WALLC), rc = ROOFX[Math.floor(pb.variant / 120)] || r.pick(ROOFC), flat = v === 3, ext = v === 2 ? 'brick' : 'plaster'; pb.pol = POLK[(pb.variant * 3 + 2) % 7];
     const st = [-1.9, -4.35, '+x', 'h', 'h', '+z'];
     const fl = [
       { rooms: [['h', -5, -4.5, 5, -0.6, 'hall', 0.4, -1.7], ['l', -5, -0.6, 1.2, 4.5, 'living'], ['k', 1.2, -0.6, 5, 4.5, 'kitchen']], doors: [['h', 'l', 0.4], ['h', 'k', 0.5], ['l', 'S', 0.7], ['h', 'E', 0.75], ['l', 'k', 0.35]], stairs: [st], nowin: ['hN'] },
@@ -490,7 +495,7 @@ const P = {
   pallets(pb) { pb.box(-0.6, -0.2, -0.5, 0.6, 0.9, 0.5, 'wood', { c: 0xa9875a }); pb.size = [1.2, 1]; pb.thin = 1; return pb; },
   barrels(pb) { const c = [0x3b6388, 0xb23a2e, 0x55703f][pb.variant % 3]; pb.cyl(0, 0, 0.3, 0.3, -0.2, 0.95, 'metal', { c }); pb.cyl(0.68, 0.1, 0.3, 0.3, -0.2, 0.95, 'metal', { c }); if (pb.variant & 1) pb.cyl(0.3, 0.62, 0.3, 0.3, -0.2, 0.95, 'metal', { c: 0x8a5236 }); pb.size = [1.3, 1]; pb.thin = 1; return pb; },
   hay(pb) { pb.hcyl(-0.7, 0.7, 0.65, 0, 0.75, 'hay'); pb.size = [1.4, 1.5]; pb.thin = 1; return pb; },
-  wreck(pb) { const c = [0x7d4a35, 0x5c6a70, 0x86815a, 0x4d5a48][pb.variant % 4]; pb.box(-2.1, 0.28, -0.88, 2.1, 0.95, 0.88, 'metal', { c }); pb.box(-1.3, 0.95, -0.78, 1.0, 1.5, 0.78, 'dark', { c: 0x34393b }); pb.box(-1.25, 1.5, -0.76, 0.95, 1.56, 0.76, 'metal', { c }); for (const x of [-1.35, 1.35]) for (const z of [-0.8, 0.8]) pb.box(x - 0.33, -0.1, z - 0.12, x + 0.33, 0.55, z + 0.12, 'rubber', { ns: 1 }); pb.size = [4.2, 1.8]; pb.thin = 1; return pb; },
+  wreck(pb) { const c = [0x7d4a35, 0x5c6a70, 0x86815a, 0x4d5a48][pb.variant % 4], f = { c, far: 1 }; pb.vis.push({ k: 'veh', v: pb.variant % 4 === 3 ? 'jeep' : 'sedan', c, lod: 0 }); pb.box(-2.1, 0.28, -0.88, 2.1, 0.95, 0.88, 'metal', f); pb.box(-1.3, 0.95, -0.78, 1.0, 1.5, 0.78, 'dark', { c: 0x34393b, far: 1 }); pb.box(-1.25, 1.5, -0.76, 0.95, 1.56, 0.76, 'metal', f); for (const x of [-1.35, 1.35]) for (const z of [-0.8, 0.8]) pb.box(x - 0.33, -0.1, z - 0.12, x + 0.33, 0.55, z + 0.12, 'rubber', { ns: 1, far: 1 }); pb.size = [4.2, 1.8]; pb.thin = 1; return pb; },
   truckw(pb) { pb.box(-3.6, 0.6, -1.2, 1.4, 3.1, 1.2, 'fabric', { c: 0x65704c }); pb.box(1.6, 0.5, -1.15, 3.6, 2.5, 1.15, 'green'); pb.box(-3.6, 0.35, -1, 3.6, 0.6, 1, 'dark'); for (const x of [-2.6, -1.5, 2.5]) for (const z of [-1, 1]) pb.box(x - 0.48, -0.1, z - 0.15, x + 0.48, 0.86, z + 0.15, 'rubber', { ns: 1 }); pb.size = [7.2, 2.4]; pb.thin = 1; return pb; },
   lamp(pb) { pb.cyl(0, 0, 0.09, 0.06, -0.4, 5.6, 'metal', { seg: 6, c: 0x4c5254 }); pb.box(-0.06, 5.5, -0.06, 0.06, 5.62, 1.3, 'metal', { ns: 1, c: 0x4c5254 }); pb.box(-0.14, 5.4, 0.9, 0.14, 5.5, 1.35, 'glow', { ns: 1 }); pb.size = [0.3, 0.3]; pb.thin = 1; return pb; },
   pylon(pb) { for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) pb.vis.push({ k: 'beam', a: [x, -1, z], b: [x * 0.2, 24, z * 0.2], w: 0.22, m: 'metal', lod: 0 }); pb.box(-5, 18, -0.15, 5, 18.35, 0.15, 'metal', { ns: 1 }); pb.box(-3.6, 21.5, -0.15, 3.6, 21.8, 0.15, 'metal', { ns: 1 }); pb.cyls.push([-1.5, -1.5, 0.25, -1, 4, MI.metal], [1.5, -1.5, 0.25, -1, 4, MI.metal], [-1.5, 1.5, 0.25, -1, 4, MI.metal], [1.5, 1.5, 0.25, -1, 4, MI.metal]); pb.size = [3.2, 3.2]; pb.topY = 24; pb.thin = 1; return pb; },

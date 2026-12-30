@@ -1,8 +1,9 @@
 // Proceduralne teksture (brez zunanjih datotek)
 import * as THREE from 'three';
 import { rng, clamp } from '../shared/rng.js';
-export const LAYERS = ['plain', 'plaster', 'brick', 'concrete', 'stoneb', 'planks', 'tiles', 'metal', 'corr', 'parquet', 'ftile', 'fabric', 'hay', 'bark', 'rock'];
-export const LSCALE = { plain: 2, plaster: 3, brick: 1.6, concrete: 3.2, stoneb: 2.4, planks: 1.6, tiles: 2.0, metal: 2.5, corr: 2.0, parquet: 1.8, ftile: 1.6, fabric: 0.8, hay: 1.4, bark: 1.2, rock: 3 };
+import PACK from '../../assets/tex.bin';
+export const LAYERS = ['plain', 'plaster', 'brick', 'concrete', 'stoneb', 'planks', 'tiles', 'metal', 'corr', 'parquet', 'ftile', 'fabric', 'hay', 'bark', 'rock', 'veneer'];
+export const LSCALE = { plain: 2, plaster: 2.6, brick: 1.15, concrete: 3, stoneb: 2.2, planks: 1.5, tiles: 2.6, metal: 2.4, corr: 1.5, parquet: 2, ftile: 1.6, fabric: 0.55, hay: 1.3, bark: 1.1, rock: 2.8, veneer: 1.1 }; // isto kot v tools/teksture.py
 const N = 256;
 export function tileNoise(n, per, seed) { // periodičen vrednostni šum n x n
   const r = rng(seed), g = new Float32Array(per * per); for (let i = 0; i < g.length; i++) g[i] = r(); const o = new Float32Array(n * n), st = per / n;
@@ -28,17 +29,29 @@ const GEN = {
   fabric: (u, v, q) => { const w = Math.sin(u * 301.59) * Math.sin(v * 301.59) * 0.5 + 0.5; return [0.93 + w * 0.05 + (q.b - 0.5) * 0.26 + (q.c - 0.5) * 0.1, w * 0.1 + q.b * 0.6, 0.97]; },
   hay: (u, v, q, f) => { const g = f.c[(Math.floor(v * N * 3) & 255) * N + ((Math.floor(u * N) >> 3) & 255)], g2 = f.c[((Math.floor(v * N) >> 3) & 255) * N + (Math.floor(u * N * 3) & 255)]; return [0.6 + g * 0.5 + g2 * 0.3 * q.b, g * 0.7, 1]; },
   rock: (u, v, q) => { const c = Math.abs(q.s - 0.5) * 2, k = Math.abs(q.a - 0.5) < 0.018 ? 0.3 : 0; return [0.72 + q.b * 0.5 + c * 0.3 - k, q.a * 1.4 + q.b * 0.9 - k, 0.95]; },
+  veneer: (u, v, q, f) => { const g = f.b[(Math.floor(v * N * 2) & 255) * N + ((Math.floor(u * N) >> 3) & 255)]; return [0.86 + (g - 0.5) * 0.4 + q.a * 0.28, g * 0.1, 0.6]; },
   bark: (u, v, q, f) => { const g = f.b[((Math.floor(v * N) >> 2) & 255) * N + (Math.floor(u * N * 1) & 255)], c = Math.abs(g - 0.5) * 2; return [0.5 + c * 0.8 + (q.c - 0.5) * 0.3, c, 1]; },
 };
-// Paket: R svetlost, GB normala, A hrapavost
-export function buildLayers() {
-  const f = fields(), D = new Uint8Array(N * N * 4 * LAYERS.length), h = new Float32Array(N * N), q = { a: 0, b: 0, c: 0, s: 0 };
-  LAYERS.forEach((k, L) => { const g = GEN[k], o0 = L * N * N * 4; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = y * N + x; q.a = f.a[p]; q.b = f.b[p]; q.c = f.c[p]; q.s = f.s[p]; const r = g((x + 0.5) / N, (y + 0.5) / N, q, f); h[p] = r[1]; D[o0 + p * 4] = clamp(r[0] * 128, 0, 255); D[o0 + p * 4 + 3] = r[2] * 255; }
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = y * N + x, dx = h[y * N + ((x + 1) & 255)] - h[y * N + ((x + 255) & 255)], dy = h[((y + 1) & 255) * N + x] - h[((y + 255) & 255) * N + x]; D[o0 + p * 4 + 1] = clamp(128 - dx * 150, 0, 255); D[o0 + p * 4 + 2] = clamp(128 - dy * 150, 0, 255); } });
-  const t = new THREE.DataArrayTexture(D, N, N, LAYERS.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+// Zidni sloji: barva = razmerje do osnovne barve / 4 (sRGB), A hrapavost; normala posebej (RG)
+const enc = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055) * 255;
+const arrTex = (d, n, l, rg, srgb) => { const t = new THREE.DataArrayTexture(d, n, n, l); t.format = rg ? THREE.RGFormat : THREE.RGBAFormat; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; t.image = { data: null, width: n, height: n, depth: l }; }; return t; };
+function layerPx(k, n, D, R, L) { // izračunan sloj n x n (n je večkratnik N ali N)
+  const f = fields(), g = GEN[k], h = new Float32Array(N * N), q = { a: 0, b: 0, c: 0, s: 0 }, C = new Uint8Array(N * N * 2), o0 = L * n * n, m = N / n; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = y * N + x; q.a = f.a[p]; q.b = f.b[p]; q.c = f.c[p]; q.s = f.s[p]; const r = g((x + 0.5) / N, (y + 0.5) / N, q, f); h[p] = r[1]; C[p * 2] = enc(clamp(r[0] / 4, 0, 1)); C[p * 2 + 1] = r[2] * 255; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = Math.floor(x * m) & 255, Y = Math.floor(y * m) & 255, p = Y * N + X, o = o0 + y * n + x; D[o * 4] = D[o * 4 + 1] = D[o * 4 + 2] = C[p * 2]; D[o * 4 + 3] = C[p * 2 + 1]; R[o * 2] = clamp(128 - (h[Y * N + ((X + 1) & 255)] - h[Y * N + ((X + 255) & 255)]) * 220, 0, 255); R[o * 2 + 1] = clamp(128 - (h[((Y + 1) & 255) * N + X] - h[((Y + 255) & 255) * N + X]) * 220, 0, 255); }
+}
+export function buildLayers() { const n = N, l = LAYERS.length, D = new Uint8Array(n * n * 4 * l), R = new Uint8Array(n * n * 2 * l); LAYERS.forEach((k, L) => layerPx(k, n, D, R, L)); return { col: { value: arrTex(D, n, l, 0, 1) }, nrm: { value: arrTex(R, n, l, 1, 0) } }; }
+// Fotografski materiali (CC0) iz paketa; vrne { wall, ground } ali null, če jih brskalnik ne zna prebrati
+export async function loadTextures(n) {
+  try {
+    const dv = new DataView(PACK.buffer, PACK.byteOffset, PACK.byteLength), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(PACK.subarray(4, 4 + hl))); let o = 4 + hl; const J = []; for (const e of H.e) { J.push([e, PACK.subarray(o, o + e.a), PACK.subarray(o + e.a, o + e.a + e.b)]); o += e.a + e.b; }
+    const wl = LAYERS.length, gl = J.filter((j) => j[0].k === 'g').length, W = [new Uint8Array(n * n * 4 * wl), new Uint8Array(n * n * 2 * wl)], G = [new Uint8Array(n * n * 4 * gl), new Uint8Array(n * n * 2 * gl)]; layerPx('plain', n, W[0], W[1], 0);
+    const px = async (b) => { const i = await createImageBitmap(new Blob([b], { type: 'image/avif' }), { resizeWidth: n, resizeHeight: n, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const c = canvas(n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); i.close(); return g.getImageData(0, 0, n, n).data; };
+    let gi = 0; const job = J.map((j) => [...j, j[0].k === 'w' ? LAYERS.indexOf(j[0].n) : gi++]), run = async () => { for (;;) { const j = job.shift(); if (!j) return; const [e, a, b, L] = j, [A, B] = await Promise.all([px(a), px(b)]), T = e.k === 'w' ? W : G, D = T[0], R = T[1], q = L * n * n; for (let i = 0, k = n * n; i < k; i++) { const p = (q + i) * 4, r = (q + i) * 2, s = i * 4; D[p] = A[s]; D[p + 1] = A[s + 1]; D[p + 2] = A[s + 2]; D[p + 3] = B[s + 2]; R[r] = B[s]; R[r + 1] = B[s + 1]; } await 0; } };
+    await Promise.all([run(), run(), run(), run()]); return { wall: [arrTex(W[0], n, wl, 0, 1), arrTex(W[1], n, wl, 1, 0)], ground: [arrTex(G[0], n, gl, 0, 1), arrTex(G[1], n, gl, 1, 0)] };
+  } catch (e) { console.warn('teksture', e); return null; }
 }
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-// Teren: 0 trava, 1 zemlja, 2 skala, 3 pesek, 4 asfalt, 5 tlak ; RGB barva, A višina
+// Teren: 0 trava, 1 zemlja, 2 skala, 3 pesek, 4 asfalt, 5 tlak, 6 listje, 7 beton, 8 makadam, 9 star asfalt; RGB barva, A višina
 export function buildGround() {
   const n = 512, D = new Uint8Array(n * n * 4 * 6), r = rng(99), f1 = tileFbm(n, 8, 6, 5), f2 = tileFbm(n, 32, 4, 6), f3 = tileFbm(n, 128, 2, 7);
   const wrap = (g, x, y, s, fn) => { for (const a of x < s ? [0, n] : x > n - s ? [0, -n] : [0]) for (const b of y < s ? [0, n] : y > n - s ? [0, -n] : [0]) { g.setTransform(1, 0, 0, 1, x + a, y + b); fn(); } g.setTransform(1, 0, 0, 1, 0, 0); };
@@ -50,7 +63,7 @@ export function buildGround() {
   layer(4, [78, 79, 81], (g) => { for (let k = 0; k < 15000; k++) { const l = 60 + r() * 70; g.fillStyle = `rgba(${l},${l},${l},.5)`; g.fillRect(r() * n, r() * n, 1.6, 1.6); } g.strokeStyle = 'rgba(40,40,42,.55)'; for (let k = 0; k < 9; k++) { let x = r() * n, y = r() * n; g.lineWidth = 1 + r() * 1.4; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 14; q++) { x += (r() - 0.5) * 50; y += (r() - 0.3) * 30; g.lineTo(x, y); } g.stroke(); } }, 0.34, (i, l) => l + f3[i] * 0.4);
   layer(5, [150, 147, 140], (g) => { const c = 8, s = n / c; for (let i = 0; i < c; i++) for (let j = 0; j < c; j++) { const l = 128 + r() * 34; g.fillStyle = `rgb(${l},${l - 2},${l - 8})`; g.fillRect(i * s + 1.5, j * s + 1.5, s - 3, s - 3); } }, 0.36, (i, l) => l);
   const N2 = new Uint8Array(n * n * 4 * 6); for (let L = 0; L < 6; L++) { const o = L * n * n * 4, k = [1.5, 1.1, 1.7, 0.7, 0.45, 0.8][L]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const p = o + (y * n + x) * 4, dx = D[o + (y * n + ((x + 1) & 511)) * 4 + 3] - D[o + (y * n + ((x + 511) & 511)) * 4 + 3], dy = D[o + (((y + 1) & 511) * n + x) * 4 + 3] - D[o + (((y + 511) & 511) * n + x) * 4 + 3]; N2[p] = clamp(128 - dx * k, 0, 255); N2[p + 1] = clamp(128 - dy * k, 0, 255); N2[p + 2] = 255; N2[p + 3] = 255; } }
-  const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, n, n, 6); t.format = THREE.RGBAFormat; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }; return { col: mk(D, true), nrm: mk(N2, false) };
+  const K = n * n * 4, A = new Uint8Array(K * 10), B = new Uint8Array(K * 10); [0, 1, 2, 3, 4, 5, 1, 5, 1, 4].forEach((s, i) => { A.set(D.subarray(s * K, s * K + K), i * K); B.set(N2.subarray(s * K, s * K + K), i * K); }); return { col: { value: arrTex(A, n, 10, 0, 1) }, nrm: { value: arrTex(B, n, 10, 0, 0) } };
 }
 export function noiseTex() { const n = 256, a = tileFbm(n, 4, 6, 71), b = tileFbm(n, 8, 5, 72), c = tileFbm(n, 32, 3, 73), e = tileNoise(n, 128, 74), D = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { D[i * 4] = a[i] * 255; D[i * 4 + 1] = b[i] * 255; D[i * 4 + 2] = c[i] * 255; D[i * 4 + 3] = e[i] * 255; } const t = new THREE.DataTexture(D, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 // Atlas listja 2x2: 0 iglice, 1 listje, 2 breza, 3 grm

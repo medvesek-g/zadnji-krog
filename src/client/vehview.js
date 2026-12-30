@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G2 } from './guns.js';
 import { VTYPES, WHEEL } from '../shared/vehicle.js';
+import { HOOK } from './geo.js';
 const DK = 0x25282a, GL = 0x1b2a33, ST = 0x6a7075, TIRE = 0x1c1c1d, RIM = 0x9a9fa3;
 const COLS = { jeep: [0x5a6344, 0x7a6a4a, 0x4a5a66, 0x8a3b2c], sedan: [0x8a2f2a, 0x2f5a80, 0xb9b4a6, 0x3e4a40, 0xc08a2c], buggy: [0xb5852c, 0x7a3a2a, 0x4e6a4a], moto: [0x9a2a24, 0x2a2d30, 0x2f5a80], boat: [0xd9d6cc, 0x2f6a80] };
 class V extends G2 {
@@ -56,6 +57,13 @@ export const vehColor = (k, id) => COLS[k][id % COLS[k].length];
 const SW = {}; // volan z ročico; os Y je os vrtenja
 const swheel = () => { if (SW.g) return SW.g; const g = new G2(), r = WHEEL[2], P = (a, q = r) => [Math.cos(a) * q, 0, Math.sin(a) * q]; for (let i = 0; i < 16; i++) g.t(P((i / 16) * 6.2832), P(((i + 1.06) / 16) * 6.2832), 0.014, 0x15171a, 0.014, 7); for (const a of [0, Math.PI, Math.PI / 2]) g.t(P(a, 0.03), P(a), 0.011, 0x2a2d31, 0.011, 6); g.t([0, -0.02, 0], [0, 0.012, 0], 0.045, 0x1d2024, 0.04, 12); return (SW.g = g.build()); };
 const dash = (g, x, y, z) => { for (const [d, r, c] of [[-0.075, 0.04, 0x2b2f34], [0.075, 0.04, 0x2b2f34]]) g.t([x + d, y, z], [x + d, y + 0.004, z + 0.012], r + 0.006, 0x8b9094, r + 0.006, 14, 'metal').t([x + d, y + 0.004, z + 0.012], [x + d, y + 0.005, z + 0.015], r, c, r, 14).b(x + d + 0.012, y + 0.012, z + 0.018, 0.03, 0.004, 0.004, 0xc8322a); };
+// zarjavela razbitina: ista karoserija, zavrtena vzdolž osi x, brez stekel, na posedlih platiščih
+HOOK.veh = (G, q) => {
+  const g = new V(); B[q.v](g, q.c); const w = wheel(q.v === 'jeep' ? 0.42 : 0.34, 0.2), P = w.attributes.position, N = w.attributes.normal, C = w.attributes.color, D = w.attributes.ld, U = w.attributes.uv, wx = 0.76, wz = 1.3;
+  const put = (x, y, z, nx, ny, nz, u, v, l, occ, gl, c0, c1, c2) => { G.p.push(-z, y - 0.07 + z * 0.012, x); G.n.push(-nz, ny, nx); G.u.push(u, v); G.d.push(l, occ, gl); G.c.push(c0, c1, c2); };
+  let k = G.p.length / 3; for (let i = 0; i < g.p.length / 3; i++) { const e = i * 3, pl = g.d[e] === 0, y = g.p[e + 1]; const r = pl ? 0.5 + 0.35 * Math.sin(g.p[e] * 3.1 + g.p[e + 2] * 2.3) * Math.cos(y * 5.1) : 0; put(g.p[e], y, g.p[e + 2], g.n[e], g.n[e + 1], g.n[e + 2], pl ? g.p[e + 2] * 0.42 : g.u[i * 2], pl ? (y + g.p[e]) * 0.42 : g.u[i * 2 + 1], pl ? 7 : g.d[e], g.d[e + 1], 0, g.c[e] * (1 - r) * 0.8 + 0.16 * r, g.c[e + 1] * (1 - r) * 0.8 + 0.062 * r, g.c[e + 2] * (1 - r) * 0.8 + 0.028 * r); } for (const i of g.i) G.i.push(k + i);
+  for (const sx of [-wx, wx]) for (const sz of [-wz, wz]) { k = G.p.length / 3; const f = sx * sz > 0 ? 0.09 : 0; for (let i = 0; i < P.count; i++) put(P.getX(i) + sx, P.getY(i) + 0.34 - f, P.getZ(i) + sz, N.getX(i), N.getY(i), N.getZ(i), U.getX(i), U.getY(i), D.getX(i), D.getY(i), 0, C.getX(i) * 0.7, C.getY(i) * 0.6, C.getZ(i) * 0.55); for (let i = 0; i < w.index.count; i++) G.i.push(k + w.index.getX(i)); }
+};
 export class VehView {
   constructor(scene, mat, burnt, v, glass) {
     this.k = v.k; this.t = VTYPES[v.k]; this.scene = scene; this.g = new THREE.Group(); this.mat = mat; this.burnt = burnt; const c = vehColor(v.k, v.id), key = v.k + c; if (!cache[key]) { const g = new V(); B[v.k](g, c); cache[key] = g.build(); cache[key].userData.gl = g.gl?.build(); } this.body = new THREE.Mesh(cache[key], mat); if (cache[key].userData.gl && glass) { this.gl = new THREE.Mesh(cache[key].userData.gl, glass); this.gl.renderOrder = 2; this.g.add(this.gl); } this.body.castShadow = this.body.receiveShadow = true; this.g.add(this.body); this.wh = []; this.rot = 0;
