@@ -1,0 +1,14 @@
+import { buildWorld } from '../src/shared/world.js';
+let t = performance.now(); const W = buildWorld(); console.log('svet ms', (performance.now() - t) | 0);
+console.log({ placements: W.placements.length, trees: W.trees.length, rocks: W.rocks.length, bushes: W.bushes.length, doors: W.doors.length, loot: W.loot.length, vehicles: W.vehicles.length, colliders: W.col.n, items: W.col.items.length, rejected: W.rejected.length });
+const by = {}; for (const p of W.placements) { by[p.place] = by[p.place] || {}; by[p.place][p.type] = (by[p.place][p.type] || 0) + 1; } console.log(Object.entries(by).map(([k, v]) => k + ': ' + JSON.stringify(v)).join('\n'));
+const big = W.rejected.filter((r) => ['apartment', 'house3', 'house2', 'cottage', 'warehouse', 'hangar', 'hq', 'barrack', 'shop', 'church', 'school', 'tower', 'terminal', 'barn', 'gas', 'keep', 'cabin', 'bunker', 'sawmill', 'cooling', 'chimney', 'crane','silo','tank','radar','mast','gtower'].includes(r[0])); console.log('zavrnjene velike', big.map((r) => r.join(',')).join(' | '));
+if (process.argv[2]) { // PPM izris od zgoraj
+  const fs = await import('fs'), S = 1200, px = Buffer.alloc(S * S * 3), T = W.terrain; const { buildSplat, SN } = await import('../src/shared/terrain.js'); const sp = buildSplat({ roads: [...T.roads, ...W.streets] }, W.pads);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = (i / S) * 2400 - 1200, z = (j / S) * 2400 - 1200, h = T.h(x, z), n = T.normal(x, z), l = 0.55 + 0.6 * (n.x * -0.5 + n.y * 0.6 + n.z * -0.4); let c = h < 0 ? [40, 90 + h * 4, 130 + h * 4] : h < 1.8 ? [200, 185, 140] : n.y < 0.75 ? [120, 115, 105] : [90 + h * 0.5, 120 + h * 0.2, 60]; const k = (Math.floor((j / S) * SN) * SN + Math.floor((i / S) * SN)) * 4; if (h > 0) { if (sp[k + 3] > 128) c = [190, 170, 80]; if (sp[k + 2] > 115) c = [150, 150, 145]; if (sp[k + 1] > 128) c = [150, 125, 90]; if (sp[k] > 128) c = [80, 80, 85]; } const o = (j * S + i) * 3; for (let q = 0; q < 3; q++) px[o + q] = Math.max(0, Math.min(255, c[q] * l)); }
+  const dot = (x, z, c, r = 0) => { const i = Math.round((x + 1200) / 2), j = Math.round((z + 1200) / 2); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const o = ((j + b) * S + i + a) * 3; if (o >= 0 && o < px.length) { px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; } } };
+  for (const t of W.trees) dot(t.x, t.z, [30, 70, 30]); for (const t of W.rocks) dot(t.x, t.z, [160, 160, 160]);
+  for (const p of W.placements) { const [w, d] = p.prefab.size, col = p.prefab.big ? [170, 40, 30] : [60, 50, 40]; for (let u = -w / 2; u <= w / 2; u += 1) for (let v = -d / 2; v <= d / 2; v += 1) dot(p.x + u * p.c + v * p.s, p.z - u * p.s + v * p.c, col); }
+  for (const v of W.vehicles) dot(v.x, v.z, v.k === 'boat' ? [255, 255, 255] : [255, 0, 255], 1);
+  fs.writeFileSync(process.argv[2] + '.ppm', Buffer.concat([Buffer.from(`P6\n${S} ${S}\n255\n`), px]));
+}
