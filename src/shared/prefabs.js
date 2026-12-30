@@ -313,7 +313,7 @@ const P = {
         ['s1', -20, 1.6, -11.5, 7.5, 'class'], ['s2', -11.5, 1.6, -3, 7.5, 'class'], ['s', -3, 1.6, 3, 7.5, i ? 'office' : 'empty'], ['s3', 3, 1.6, 11.5, 7.5, 'class'], ['s4', 11.5, 1.6, 20, 7.5, i ? 'class' : 'store']],
       open: [['c', 'w']].concat(i ? [] : [['c', 's']]), doors: ['n1', 'n2', 'n3', 'n4', 's1', 's2', 's3', 's4'].map((n) => ['c', n, 0.5, 1.2]).concat(i ? [['c', 's', 0.5]] : [['s', 'S', 0.5, 2.2, 1], ['c', 'W', 0.5, 1.3], ['c', 'E', 0.5, 1.3]]), stairs: i && [1, 2, 4].includes(pb.variant % 5) ? [] : [st], nowin: ['wN'],
     });
-    const V = [[0xd9b27c], [0xe9dfca, 0xb98a7c], [0xe9dfca, 0x675c70], [0xf0efea], [0xeee4cc, 0xb0483a]][pb.variant % 5];
+    const V = [[0xd9b27c], [0xe9dfca, 0xb98a7c], [0xe9dfca, 0x675c70], [0xf0efea], [0xeee4cc, 0x94503f]][pb.variant % 5];
     plan(pb, { w: 40, d: 15, c: V[0], roof: V[1] ? { k: 'gable', c: V[1], h: 3.2 } : { k: 'flat', ph: 0.9 }, floors, stairM: 'concrete', floor: 'tile', lootA: 17 });
     if (pb.variant === 3) for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) { const x = -17.6 + i * 5; if (Math.abs(x) > 2.6) pb.box(x - 0.18, FL + k * SH + 0.2, 7.5, x + 0.18, FL + k * SH + 2.7, 7.62, 'red', { ns: 1, c: (i + k) % 3 ? 0xc8402f : 0x2f6fb0 }); }
     return pb;
