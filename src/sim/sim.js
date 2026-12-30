@@ -8,6 +8,7 @@ import { EYE, HEIGHT, PR, hitChar, stepChar, fallDamage } from '../shared/motion
 import { VTYPES, newVehicle, stepVehicle, seatPos, rayVehicle, pushVehicle } from '../shared/vehicle.js';
 import { stepGrenade } from '../shared/grenade.js';
 import { Bot } from './bot.js';
+import { nodePos } from './nav.js';
 
 export const M = { GROUND: 0, PLANE: 1, FREE: 2, CHUTE: 3, SWIM: 4, VEH: 5, DEAD: 6 };
 export const PLANE_Y = 430, PLANE_V = 82;
@@ -19,9 +20,11 @@ const PACE = [1, 0.68, 0.52, 0.4, 0.3, 0.21, 0.13, 0.05];
 const NAMES = 'Jaka Luka Matic Žan Nejc Rok Tilen Gašper Anže Blaž Miha Urban Klemen Domen Jure Matej Primož Gregor Sašo Boštjan Vid Lovro Tjaš Aljaž Maja Nika Eva Sara Tina Petra Katja Manca Neža Lara Ajda Špela Urška Tjaša Zala Pia Zoki Fuzbal Kekec Bedanec Brincelj Kosobrin Pehta Mojca Martin Krpan Erazem Brdavs Medo Volk Ris Gams Sokol Orel Jazbec Kuna'.split(' ');
 
 const V3 = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+// vrnitev v igro po smrti: odprta do zadnjih treh zožanj, čaka se dlje, čim manjši je krog
+export const RESP_END = ZONES.length - 3; const RESP_WAIT = [10, 14, 18, 22, 25];
 export class Sim {
   constructor(W, nav, opts) {
-    this.W = W; this.nav = nav; this.o = { bots: 50, squad: 'mix', diff: 1, speed: 1, ...opts }; this.seed = opts.seed >>> 0; this.r = rng(this.seed ^ 0x5bd1e995);
+    this.W = W; this.nav = nav; this.o = { bots: 50, squad: 'mix', diff: 1, speed: 1, resp: 'off', respEnd: RESP_END, ...opts }; this.seed = opts.seed >>> 0; this.r = rng(this.seed ^ 0x5bd1e995);
     this.t = 0; this.tickN = 0; this.phase = 'plane'; this.chars = []; this.bots = []; this.shots = []; this.bullets = []; this.grens = []; this.smokes = []; this.fires = []; this.out = []; this.priv = new Map(); this.ended = false;
     W.col.doorOpen.fill(0); this.doorLog = {};
     // loot
@@ -34,6 +37,17 @@ export class Sim {
     // krog
     this.zone = { i: 0, st: 'wait', t0: 0, t1: 0, c: [0, 0, 1700], n: null, d: ZONES[0][3] }; this._nextCircle(); this.zone.t1 = this.plane.L / PLANE_V + ZONES[0][0] * this.o.speed;
     this.drops = []; this.nextDrop = this.zone.t1 + 30; this.red = null; this.nextRed = this.zone.t1 + 90; this.booms = []; this.killN = 0;
+  }
+  respOpen() { return (this.o.resp === 'human' || this.o.resp === 'all') && this.zone.i < this.o.respEnd && !this.ended; }
+  inGame(c) { return !c.dead || c.respAt > 0; } // živ ali čaka na vrnitev
+  // skok nazaj v igro: s padalom v naslednji krog, blizu soigralca in stran od nasprotnikov
+  respawn(c) {
+    const T = this.W.terrain, z = this.zone, [nx, nz, nr] = z.n || z.c, foes = this.chars.filter((q) => !q.dead && q.team !== c.team && q.mode !== M.PLANE), mates = this.chars.filter((q) => q !== c && q.team === c.team && !q.dead && !q.knocked && (!q.human || q.connected) && q.mode !== M.PLANE && this.inZone(q.x, q.z)), mate = mates.find((q) => q.human) || mates[0]; let bx = nx, bz = nz, bs = -1e9;
+    for (let k = 0; k < 28; k++) { const a = this.r() * 6.283; let x, zz; if (mate && k < 20) { const d = 45 + this.r() * 75; x = mate.x + Math.sin(a) * d; zz = mate.z + Math.cos(a) * d; } else { const d = Math.sqrt(this.r()) * nr * 0.8; x = nx + Math.sin(a) * d; zz = nz + Math.cos(a) * d; } if (Math.abs(x) > 1100 || Math.abs(zz) > 1100 || T.h(x, zz) < 1.5) continue; let d = 170; for (const q of foes) d = Math.min(d, dist2(q.x, q.z, x, zz)); const s = d + this.r() * 30 + (mate && k < 20 ? 60 : 0); if (s > bs) { bs = s; bx = x; bz = zz; } }
+    Object.assign(c, { dead: false, respAt: 0, x: bx, y: Math.max(T.h(bx, bz), 0) + 300, z: bz, vx: 0, vy: -8, vz: 0, hp: 100, boost: 0, knocked: false, knockN: 0, reviver: 0, by: -1, byW: undefined, act: null, rel: null, veh: -1, seat: -1, mode: M.FREE, stance: 0, lean: 0, ads: false, sprint: false, ground: false, water: false, vault: null, place: 0, diedT: 0, zAcc: 0, bAcc: 0, fireFlag: 0, slot: 3, lastHit: null, resps: (c.resps || 0) + 1 }); c.epoch++;
+    c.inv = IT.newInv(); c.inv.w[2] = { id: ID.p18, mag: IT.magSize({ id: ID.p18, att: {} }), att: {} }; c.inv.bag[IT.AMMO_ID(ID.p18)] = 34; c.inv.bag[ID.bandage] = 3; c.invDirty = true; this.aliveN++;
+    if (c.bot) { const b = c.bot, l = b.lootPlaces(bx, bz, 170).filter((p) => this.inZone(p.x, p.z)).slice(0, 6), p = l.length ? this.r.pick(l) : null; Object.assign(b, { wp: [], goal: null, target: null, vis: false, alert: null, landed: false, drive: null, idle: 0, firstPl: p, dropAt: { x: bx, z: bz } }); if (p) { const q = nodePos(p, p.prefab.nodes.findIndex((n) => n.out)); b.dropAt = { x: q[0], z: q[2] }; } }
+    this.emit('resp', c.id, this.aliveN); this.tell(c.id, 'pos', c.epoch, c.x, c.y, c.z, M.FREE, 0, c.vy, 0);
   }
   calm() { const z = this.zone, f = z.st === 'done' ? 1 : clamp((this.t - z.t0) / Math.max(1, z.t1 - z.t0), 0, 1), i = z.i, a = PACE[i] ?? 0, b = PACE[i + 1] ?? 0, u = z.st === 'wait' ? f * 0.55 : 0.55 + f * 0.45; return this.aliveN < (a + (b - a) * u) * this.chars.length; }
   emit(...e) { this.out.push(e); }
@@ -84,7 +98,7 @@ export class Sim {
   tick(dt) {
     this.t += dt; this.tickN++; const W = this.W;
     if (this.phase === 'plane') { const p = this.planePos(); if (p.done) { for (const c of this.chars) if (c.mode === M.PLANE) this.jump(c); this.phase = 'play'; } }
-    this.tickZone();
+    this.tickZone(); for (const c of this.chars) if (c.respAt && this.t >= c.respAt && !this.ended) { if (!c.human || c.connected) this.respawn(c); else if (this.t - c.discT > 60) c.respAt = 0; }
     for (const b of this.bots) { const c = b.c; if (c.dead) continue; if (c.mode === M.PLANE) { const p = this.planePos(); c.x = p.x; c.y = p.y; c.z = p.z; } b.update(dt); }
     for (const c of this.humans) if (!c.dead) { if (c.mode === M.PLANE) { const p = this.planePos(); c.x = p.x; c.y = p.y; c.z = p.z; } if (!c.connected) { if (c.mode === M.FREE || c.mode === M.CHUTE) { c.mode = M.CHUTE; c.y -= 7 * dt; const g = Math.max(this.W.col.groundAt(c.x, c.z, 0.3, c.y + 1.5), SEA - 1.1); if (c.y <= g) { c.y = g; c.mode = g < SEA - 0.8 ? M.SWIM : M.GROUND; } } if (this.t - c.discT > 120) this.kill(c, null, 'disc'); } }
     this.tickVehicles(dt);
@@ -191,10 +205,11 @@ export class Sim {
   }
   kill(t, by, wid, part = 1) {
     if (t.dead) return; if (t.veh >= 0) this.exitVeh(t); if (t.act) this.cancelAct(t); t.dead = true; t.hp = 0; t.mode = M.DEAD; t.knocked = false; t.diedT = this.t; this.aliveN--; if (by && by !== t) { by.kills++; if (by.human) this.tell(by.id, 'kills', by.kills); }
-    const teamAlive = this.chars.some((q) => q.team === t.team && !q.dead); const teams = new Set(); for (const q of this.chars) if (!q.dead) teams.add(q.team); t.place = teams.size + (teamAlive ? 0 : 1);
+    t.respAt = 0; if (wid !== 'disc' && this.respOpen() && (t.human ? t.connected : this.o.resp === 'all')) { t.respAt = this.t + (t.human ? RESP_WAIT[this.zone.i] ?? 25 : 18 + this.r() * 25); this.tell(t.id, 'wait', t.respAt); }
+    const teamAlive = this.chars.some((q) => q.team === t.team && !q.dead); const teams = new Set(); for (const q of this.chars) if (this.inGame(q)) teams.add(q.team); const stays = teams.has(t.team); t.place = teams.size + (stays ? 0 : 1);
     this.emit('kill', t.id, by && by !== t ? by.id : -1, wid, part === 0 ? 1 : 0, by ? Math.round(dist2(by.x, by.z, t.x, t.z)) : 0, this.aliveN);
     this.dropBox(t); if (teamAlive && !this.chars.some((q) => q.team === t.team && !q.dead && !q.knocked)) for (const q of this.chars) if (q.team === t.team && !q.dead) this.kill(q, this.chars[q.by] || by, wid);
-    if (!teamAlive) for (const q of this.chars) if (q.team === t.team) q.place = teams.size + 1;
+    if (!stays) for (const q of this.chars) if (q.team === t.team) q.place = teams.size + 1;
   }
   dropBox(t) {
     const v = t.inv, l = []; for (let s = 0; s < 4; s++) { const g = v.w[s]; if (g && g.id !== ID.fist) l.push([g.id, 1, { g: { mag: g.mag, att: g.att } }]); } if (v.helm) l.push([v.helm.id, 1, { dur: v.helm.dur }]); if (v.vest) l.push([v.vest.id, 1, { dur: v.vest.dur }]); if (v.pack) l.push([v.pack, 1, {}]); for (const k in v.bag) l.push([+k, v.bag[k], {}]);
@@ -265,10 +280,10 @@ export class Sim {
     if (this.red) { const q = this.red; if (this.t > q.t1) { this.red = null; this.nextRed = this.t + (110 + this.r() * 80) * this.o.speed; this.emit('red', 0); } else if (this.t > q.n) { q.n = this.t + 0.35 + this.r() * 0.8; const a = this.r() * 6.28, d = Math.sqrt(this.r()) * q.r, x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d, y = Math.max(0, this.W.col.groundAt(x, z, 0.3, 999)); this.emit('boom', 0, 'red', +x.toFixed(1), +y.toFixed(1), +z.toFixed(1)); this.explode(x, y + 0.5, z, 8, 110, null, 'red'); } }
   }
   checkEnd() {
-    if (this.ended) return; const teams = new Map(); for (const c of this.chars) if (!c.dead) teams.set(c.team, (teams.get(c.team) || 0) + 1);
+    if (this.ended) return; const teams = new Map(); for (const c of this.chars) if (this.inGame(c)) teams.set(c.team, (teams.get(c.team) || 0) + 1);
     if (teams.size <= 1) { this.ended = true; const w = teams.size ? [...teams.keys()][0] : -1; for (const c of this.chars) if (c.team === w) c.place = 1; this.emit('end', w, this.stats(), this.chars.filter((c) => c.team === w).map((c) => c.id)); return; }
     for (let t = 0; t < this.hteams; t++) if (!teams.has(t) && !this.gone.has(t)) { this.gone.add(t); const st = this.stats(); for (const c of this.humans) if (c.team === t) this.tell(c.id, 'out', c.place, st); }
-    if (this.humans.length && !this.humansOut && this.humans.every((c) => c.dead || (!c.connected && this.t - c.discT > 15))) { this.humansOut = true; this.emit('allout', this.stats()); }
+    if (this.humans.length && !this.humansOut && this.humans.every((c) => !this.inGame(c) || (!c.connected && this.t - c.discT > 15))) { this.humansOut = true; this.emit('allout', this.stats()); }
   }
   stats() { return this.humans.map((c) => [c.id, c.name, c.kills, Math.round(c.dmg), c.revs, Math.round((c.dead ? c.diedT : this.t)), c.dead || this.ended ? c.place : 0, c.team]); }
 
