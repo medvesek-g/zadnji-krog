@@ -4,6 +4,7 @@ import { FLATS, PLACES, LONE, BRIDGES, MAP_SEED, HALF, WORLD } from './mapdef.js
 import { buildTerrain, riverDist, onBridge, flatDist } from './terrain.js';
 import { getPrefab } from './prefabs.js';
 import { Collision } from './collision.js';
+import { fillWorld } from './fill.js';
 
 const PI = Math.PI;
 function rectAxes(q) { const c = Math.cos(q.a), s = Math.sin(q.a); return [[c, -s], [s, c]]; }
@@ -57,6 +58,7 @@ export function buildWorld() {
     W.placements.push(pl); if (p.big) for (const n of p.nodes) if (n.out) outs.push([x + n.x * pl.c + n.z * pl.s, z - n.x * pl.s + n.z * pl.c]);
     return pl;
   }
+  add.size = (t, v) => getPrefab(t, v).size;
   // lokalni koordinatni sistem lokacije
   const local = (f) => ({ f, at: (u, v) => { const c = Math.cos(f.a), s = Math.sin(f.a); return [f.x + u * c + v * s, f.z - u * s + v * c]; }, inv: (x, z) => { const c = Math.cos(f.a), s = Math.sin(f.a), dx = x - f.x, dz = z - f.z; return [dx * c - dz * s, dx * s + dz * c]; } });
   let L;
@@ -247,6 +249,13 @@ export function buildWorld() {
   { const ov = []; for (const p of W.placements) { if (!p.prefab.big && p.type !== 'gas') continue; let x0 = 0, x1 = 0, z0 = 0, z1 = 0; for (const b of p.prefab.boxes) { if (b[4] < 0.3) continue; x0 = Math.min(x0, b[0]); x1 = Math.max(x1, b[3]); z0 = Math.min(z0, b[2]); z1 = Math.max(z1, b[5]); } ov.push([p, x0 - 1.2, x1 + 1.2, z0 - 1.2, z1 + 1.2, Math.hypot(Math.max(-x0, x1), Math.max(-z0, z1)) + 2]); }
     const free = (t) => !ov.some(([p, x0, x1, z0, z1, R]) => { const dx = t.x - p.x, dz = t.z - p.z; if (dx * dx + dz * dz > R * R) return false; const lx = dx * p.c - dz * p.s, lz = dx * p.s + dz * p.c; return lx > x0 && lx < x1 && lz > z0 && lz < z1; }); for (const k of ['trees', 'rocks', 'bushes']) W[k] = W[k].filter(free); }
 
+  // ---- mesta za vozila (pred drobnarijami, da ostanejo prosta)
+  { const q = rng(MAP_SEED + 33); const all = [...T.roads, ...W.streets]; const vs = W.vehicles;
+    for (const r of all) for (let i = 6; i < r.pts.length - 6; i += 12) { const [x, z] = r.pts[i], n = r.pts[i + 1], dx = n[0] - x, dz = n[1] - z, l = Math.hypot(dx, dz) || 1, o = r.w / 2 + 1.15; if (onBridge(x, z, 14)) continue; const px = x - (dz / l) * o, pz = z + (dx / l) * o; if (T.h(px, pz) < 1.5 || vs.some((v) => dist2(v.x, v.z, px, pz) < 55)) continue; const va = Math.atan2(-dx, -dz), vc = Math.cos(va), vs1 = Math.sin(va); if (occHit({ x: px, z: pz, a: va, hw: 1.5, hd: 2.9 }) || !doorFree(px, pz, 3.2)) continue; let vb = 0; for (const [u, v] of [[-1, -2.2], [1, -2.2], [-1, 2.2], [1, 2.2], [0, 0]]) { const X = px + u * vc + v * vs1, Z = pz - u * vs1 + v * vc; if (roadDist(X, Z) < -0.35 || Math.abs(T.h(X, Z) - T.h(px, pz)) > 0.6) vb = 1; } if (vb || W.trees.some((t) => dist2(t.x, t.z, px, pz) < 2.8) || W.rocks.some((t) => dist2(t.x, t.z, px, pz) < 2 + t.s)) continue; vs.push({ x: px, z: pz, y: T.h(px, pz), yaw: va, k: 'car' }); }
+    for (const [x, z, a] of [[980, 452, 0], [985, 700, 0.4], [-905, -640, 2], [-60, 1062, 1.4], [350, 930, 0.2], [440, -300, 0.2], [450, 330, 0.1], [-1010, 330, 1], [330, -960, 0], [-700, 760, 2.4]]) { let bx = 0, bz = 0, f = 0; for (let r = 0; r < 200 && !f; r += 4) for (let k = 0; k < 16 && !f; k++) { bx = x + Math.sin(k * 0.3927) * r; bz = z + Math.cos(k * 0.3927) * r; f = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([u, v]) => T.h(bx + u, bz + v) < -1.3) && !occHit({ x: bx, z: bz, a: 0, hw: 3, hd: 3 }); } if (!f) continue; vs.push({ x: bx, y: 0, z: bz, yaw: a, k: 'boat' }); }
+    void q; }
+  fillWorld(W, { add, roadDist, occHit, doorFree });
+
   // ---- vrata in loot v svetovnih koordinatah
   const tierOf = Object.fromEntries(PLACES.map((p) => [p.id, p.tier]));
   W.placements.forEach((p, i) => { p.id = i; });
@@ -256,11 +265,6 @@ export function buildWorld() {
     for (const d of p.prefab.doors) { const lx = d.axis === 'x' ? d.p : d.c, lz = d.axis === 'x' ? d.c : d.p; W.doors.push({ id: W.doors.length, pl: p, d, x: p.x + lx * p.c + lz * p.s, y: p.y + d.y, z: p.z - lx * p.s + lz * p.c, yaw: p.yaw + (d.axis === 'x' ? 0 : -PI / 2), w: d.w, h: d.h, m: d.m }); }
     for (const l of p.prefab.loot) W.loot.push([p.x + l[0] * p.c + l[2] * p.s, p.y + l[1], p.z - l[0] * p.s + l[2] * p.c, tierOf[p.place] || 1, p.id]);
   }
-  // ---- vozila: mesta ob cestah in v naseljih
-  { const q = rng(MAP_SEED + 33); const all = [...T.roads, ...W.streets]; const vs = W.vehicles;
-    for (const r of all) for (let i = 6; i < r.pts.length - 6; i += 12) { const [x, z] = r.pts[i], n = r.pts[i + 1], dx = n[0] - x, dz = n[1] - z, l = Math.hypot(dx, dz) || 1, o = r.w / 2 + 1.15; if (onBridge(x, z, 14)) continue; const px = x - (dz / l) * o, pz = z + (dx / l) * o; if (T.h(px, pz) < 1.5 || vs.some((v) => dist2(v.x, v.z, px, pz) < 55)) continue; const va = Math.atan2(-dx, -dz), vc = Math.cos(va), vs1 = Math.sin(va); if (occHit({ x: px, z: pz, a: va, hw: 1.5, hd: 2.9 }) || !doorFree(px, pz, 3.2)) continue; let vb = 0; for (const [u, v] of [[-1, -2.2], [1, -2.2], [-1, 2.2], [1, 2.2], [0, 0]]) { const X = px + u * vc + v * vs1, Z = pz - u * vs1 + v * vc; if (roadDist(X, Z) < -0.35 || Math.abs(T.h(X, Z) - T.h(px, pz)) > 0.6) vb = 1; } if (vb || W.trees.some((t) => dist2(t.x, t.z, px, pz) < 2.8) || W.rocks.some((t) => dist2(t.x, t.z, px, pz) < 2 + t.s)) continue; vs.push({ x: px, z: pz, y: T.h(px, pz), yaw: va, k: 'car' }); }
-    for (const [x, z, a] of [[980, 452, 0], [985, 700, 0.4], [-905, -640, 2], [-60, 1062, 1.4], [350, 930, 0.2], [440, -300, 0.2], [450, 330, 0.1], [-1010, 330, 1], [330, -960, 0], [-700, 760, 2.4]]) { let bx = 0, bz = 0, f = 0; for (let r = 0; r < 200 && !f; r += 4) for (let k = 0; k < 16 && !f; k++) { bx = x + Math.sin(k * 0.3927) * r; bz = z + Math.cos(k * 0.3927) * r; f = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([u, v]) => T.h(bx + u, bz + v) < -1.3) && !occHit({ x: bx, z: bz, a: 0, hw: 3, hd: 3 }); } if (!f) continue; vs.push({ x: bx, y: 0, z: bz, yaw: a, k: 'boat' }); }
-    void q; }
   W.col = new Collision(W);
   return W;
 }
