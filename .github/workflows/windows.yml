@@ -25,6 +25,7 @@ jobs:
         run: npx electron-builder --win ${{ inputs.del == 'dva' && 'dir' || 'portable' }} --x64 --publish never
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - name: Preizkus na Windowsu
+        timeout-minutes: 13
         env: { DEL: '${{ inputs.del }}' }
         run: |
           npm install --no-save --no-audit --no-fund playwright-core@1.63.0
