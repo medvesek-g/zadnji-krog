@@ -13,5 +13,5 @@ console.log(out, (fs.statSync(out).size / 1e6).toFixed(2) + ' MB', Date.now() - 
 // aplikacija za Windows: node build.mjs --app -> dist/app (nato electron-builder)
 if (process.argv.includes('--app')) {
   fs.mkdirSync('dist/app', { recursive: true }); for (const [i, o] of [['app/main.mjs', 'main.cjs'], ['app/serve.mjs', 'serve.cjs']]) { const r = await esbuild.build({ ...opt, format: 'cjs', platform: 'node', minify: false, external: ['electron'], entryPoints: [i] }); fs.writeFileSync('dist/app/' + o, r.outputFiles[0].text); }
-  for (const f of ['preload.cjs', 'package.json', 'icon.png', 'icon.ico']) if (fs.existsSync('app/' + f)) fs.copyFileSync('app/' + f, 'dist/app/' + f); fs.copyFileSync(out, 'dist/app/index.html'); console.log('dist/app');
+  for (const f of ['preload.cjs', 'package.json', 'icon.png', 'icon.ico', 'splash.bmp']) if (fs.existsSync('app/' + f)) fs.copyFileSync('app/' + f, 'dist/app/' + f); fs.copyFileSync(out, 'dist/app/index.html'); console.log('dist/app');
 }

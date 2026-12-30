@@ -12,9 +12,9 @@
     "electronVersion": "45.8.3",
     "files": ["main.cjs", "serve.cjs", "preload.cjs", "index.html", "icon.png", "package.json"],
     "electronLanguages": ["sl", "en-US"],
-    "compression": "maximum",
+    "compression": "normal",
     "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "icon.ico" },
-    "portable": { "artifactName": "Zadnji-krog.exe" },
+    "portable": { "artifactName": "Zadnji-krog.exe", "splashImage": "splash.bmp" },
     "publish": null
   }
 }

@@ -27,7 +27,8 @@ PRVI ZAGON NA WINDOWS
 
 NAČINI
    Gostitelj v sobi izbere, ali prijatelji igrate vsi v isti ekipi, v parih ali vsak zase. Pri parih lahko vsak zamenja svoj par.
-   Izbere tudi število in težavnost botov ter hitrost kroga.
+   Izbere tudi pogled za vse (prva oseba ali tretja oseba), število in težavnost botov ter hitrost kroga.
+   Če igraš sam, je pogled v prvi osebi; tretjo osebo vklopiš v Nastavitvah.
    Gostitelj naj ima najmočnejši računalnik. Če zapre igro, se tekma konča za vse. Kdor izpade, se lahko vrne v isto tekmo.
 
 NAJPOMEMBNEJŠE TIPKE
@@ -40,12 +41,13 @@ NAJPOMEMBNEJŠE TIPKE
    Tab           nahrbtnik        M           zemljevid
    H             zdravljenje      0           pijača ali tablete
    T             oznaka za ekipo  Enter       klepet
-   V             prva ali tretja oseba (če jo sme)  F11   cel zaslon (program)
+   Alt           prost pogled     F11         cel zaslon (program)
+   V             menjava pogleda, če je gostitelj izbral tretjo osebo
    Vse tipke so v igri pod »Tipke in pravila«.
 
 KAKO SE IGRA
    Skoči iz letala, poišči orožje in opremo ter ostani v krogu. Krog se manjša, modra cona zunaj njega jemlje življenje.
-   Ko te sovražnik podre, te lahko soigralec oživi: naj pride do tebe in drži mir, dokler se krog ne zapolni.
+   Ko te sovražnik podre, te lahko soigralec oživi: naj pride do tebe, pritisne F in počaka sedem sekund.
    Kdor igra brez soigralca, je izločen takoj.
    Krogla potrebuje čas in pada: do 100 m meri naravnost, dlje pa nastavi razdaljo s PgUp ali meri nekoliko višje.
    V rdeči coni padajo bombe, iz letala pa včasih pade zaboj z najboljšo opremo.
