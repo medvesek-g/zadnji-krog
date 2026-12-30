@@ -56,3 +56,4 @@
 - **Merki**: rdečih pik okoli 250 na karti (prej 50), 2x okoli 90 (prej 25), 4x okoli 40; 24 % orožij ima merek ob sebi.
 - Pri mehanskih merkih ni več bele pike; vse muhe kažejo v sredino (`test/muhe.mjs`).
 - `PROTO` je 5. Novi testi: `test/skale.mjs`, `test/ponovno.mjs`, `test/muhe.mjs`.
+- **Izdaja v1.2** je na GitHubu (tek 52829680860, brez preizkusa na Windowsu); celotna regresija na Linuxu uspešna.
