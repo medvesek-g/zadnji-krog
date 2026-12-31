@@ -46,7 +46,7 @@ NAJPOMEMBNEJŠE TIPKE
    T             oznaka za ekipo  Enter       klepet
    Alt           prost pogled     F11 ali Alt+Enter   cel zaslon
    V             menjava pogleda, če je gostitelj izbral tretjo osebo
-   Vse tipke so v igri pod »Tipke in pravila«.
+   Vse tipke so v igri pod »Tipke in pravila«. Spremeniš jih v Nastavitvah pod »Tipke in gumbi miške«.
 
 KAKO SE IGRA
    Skoči iz letala, poišči orožje in opremo ter ostani v krogu. Krog se manjša, modra cona zunaj njega jemlje življenje.

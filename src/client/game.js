@@ -12,7 +12,7 @@ import { stepGrenade } from '../shared/grenade.js';
 import { decodeSnap, attFrom, attBits } from '../shared/proto.js';
 import { surfaceOf } from '../shared/collision.js';
 import { CharView, M, dm } from './chars.js'; import { ground } from './gear.js'; import { fpGun } from './fpguns.js';
-import { VehView, planeGeo, propGeo } from './vehview.js';
+import * as TK from './tipke.js'; import { VehView, planeGeo, propGeo } from './vehview.js';
 import { Napoved } from './napoved.js'; import { itemGeo, boxGeo, crateGeo, chuteGeo } from './guns.js';
 const GGEO = {}; const RAD = Math.PI / 180, V3 = THREE.Vector3; const ease = (c, t, k, dt) => c + (t - c) * (1 - Math.exp(-k * dt)); const fwd = (y, p) => { const c = Math.cos(p); return [-Math.sin(y) * c, Math.sin(p), -Math.cos(y) * c]; };
 const angl = (a, b, t) => a + wrapPi(b - a) * t; const hyp = Math.hypot; const DELAY = 0.11;
@@ -126,7 +126,7 @@ export class Game {
   mel() { return this.inv.w[3] || { id: ID.fist, att: {} }; }
   // hitre reže (tipke 5 do 0): S.quick ima igralčeve izbire, sicer velja privzeta skupina, iz katere se pokaže prvi predmet, ki ga imaš
   quickId(i) { const Q = this.S.quick || [], own = Q[i]; if (own && ID[own]) return ID[own]; const l = QUICK[i].filter((k) => !Q.includes(k)); return ID[l.find((k) => IT.count(this.inv, ID[k])) || l[0] || QUICK[i][0]]; }
-  quickSet(i, id) { const key = ITEMS[id].key, Q = (this.S.quick = [0, 1, 2, 3, 4, 5].map((j) => this.S.quick?.[j] || null)), old = ITEMS[this.quickId(i)].key, j = [0, 1, 2, 3, 4, 5].find((q) => q !== i && this.quickId(q) === id), put = (q, k) => (Q[q] = k === QUICK[q][0] ? null : k); if (old === key) return; put(i, key); if (j !== undefined) put(j, old); this.app.save(); this.hud.toast(ITEMS[id].n + ': tipka ' + '567890'[i]); this.au.play('click', { vol: 0.4 }); }
+  quickSet(i, id) { const key = ITEMS[id].key, Q = (this.S.quick = [0, 1, 2, 3, 4, 5].map((j) => this.S.quick?.[j] || null)), old = ITEMS[this.quickId(i)].key, j = [0, 1, 2, 3, 4, 5].find((q) => q !== i && this.quickId(q) === id), put = (q, k) => (Q[q] = k === QUICK[q][0] ? null : k); if (old === key) return; put(i, key); if (j !== undefined) put(j, old); this.app.save(); this.hud.toast(TK.fill('{item}: tipka {key}', { item: ITEMS[id].n, key: TK.name('q' + i) })); this.au.play('click', { vol: 0.4 }); }
   quickUse(i) {
     const id = this.quickId(i), it = ITEMS[id]; if (it.cat !== 'throw') return this.heal(id); if (this.dead || this.knocked || (this.veh >= 0 && this.seat === 0) || this.throwH) return; if (!IT.count(this.inv, id)) { this.hud.toast('Nimaš: ' + it.n); return; }
     if (this.slot === 4 && this.curThrow() === id) { this.selSlot(this.last < 4 && (this.last === 3 || this.inv.w[this.last]) ? this.last : 3); return; } this.thrId = id; if (this.slot === 4) { this.au.play('item', { vol: 0.35, rate: 1.2 }); this.hud.wep(this); } else this.selSlot(4);
