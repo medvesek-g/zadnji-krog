@@ -16,7 +16,7 @@ const TXT = {
   taken: 'To tipko potrebuje igra, brskalnik ali sistem. Izberi drugo.', noWheel: 'Za »{act}« kolešček ni primeren. Izberi tipko ali gumb.',
   aria1: '{act}, prva tipka: {key}', aria2: '{act}, druga tipka: {key}', none: 'prazno',
   acts: {
-    fwd: 'Naprej', back: 'Nazaj', left: 'Levo', right: 'Desno', sprint: 'Tek, v merku zadrži dih', walk: 'Počasna hoja', jump: 'Skok, ročna zavora', crouch: 'Počep', prone: 'Leži', ll: 'Nagib levo', lr: 'Nagib desno',
+    fwd: 'Naprej', back: 'Nazaj', left: 'Levo', right: 'Desno', sprint: 'Tek, v merku zadrži dih', walk: 'Tiha hoja', jump: 'Skok, ročna zavora', crouch: 'Počep', prone: 'Leži', ll: 'Nagib levo', lr: 'Nagib desno',
     fire: 'Streljanje, met bombe', ads: 'Merjenje', reload: 'Polnjenje', mode: 'Način streljanja', zup: 'Merek dlje', zdn: 'Merek bližje', s1: 'Prvo orožje', s2: 'Drugo orožje', s3: 'Pištola', s4: 'Hladno orožje', s5: 'Bombe', next: 'Naslednje orožje', prev: 'Prejšnje orožje', hol: 'Pospravi orožje',
     use: 'Poberi, vrata, vozilo, padalo', inv: 'Nahrbtnik', heal: 'Najboljše zdravilo', q0: '1. hitra reža', q1: '2. hitra reža', q2: '3. hitra reža', q3: '4. hitra reža', q4: '5. hitra reža', q5: '6. hitra reža',
     map: 'Karta', mini: 'Povečava male karte', mark: 'Označi točko', view: 'Menjava pogleda', free: 'Prost pogled', horn: 'Hupa', chat: 'Klepet',

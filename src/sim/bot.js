@@ -68,7 +68,7 @@ export class Bot {
     let t = (0.16 + (d / 72) ** 1.6) * D.note * (e.stance === 2 ? (d > 25 ? 4 : 2) : e.stance === 1 ? 1.5 : 1) * (sp < 0.5 ? 1.5 : sp > 4 ? 0.7 : 1) * (1 + 0.9 * (ang / 0.6) ** 2); if (s.t - e.shotsT < 1.5) t *= 0.25; if (hit) t *= 0.35; if (e.veh >= 0) t *= 0.4; if (calm && e.human) t *= 1.4; return f / t;
   }
   // koraki in motorji: ve le približno, od kod
-  hear(e, d, sp) { const s = this.s, R = (e.veh >= 0 ? (sp > 2 && !VTYPES[s.veh[e.veh]?.k]?.quiet ? 85 : 0) : e.sprint || sp > 5.2 ? 20 : sp > 2 && !e.stance ? 11 : sp > 1.2 ? 4 : 0) * this.d.ear; if (d > R || s.t < (this.hearT || 0) || (this.alert && s.t - this.alert.t < 1.2)) return; this.hearT = s.t + 1.6; if (this.r() < 0.75) this.alert = this.guess(e, 0.22, 1.5); }
+  hear(e, d, sp) { if (e.quiet) return; const s = this.s, R = (e.veh >= 0 ? (sp > 2 && !VTYPES[s.veh[e.veh]?.k]?.quiet ? 85 : 0) : e.sprint || sp > 5.2 ? 20 : sp > 2 && !e.stance ? 11 : sp > 1.2 ? 4 : 0) * this.d.ear; if (d > R || s.t < (this.hearT || 0) || (this.alert && s.t - this.alert.t < 1.2)) return; this.hearT = s.t + 1.6; if (this.r() < 0.75) this.alert = this.guess(e, 0.22, 1.5); }
   guess(e, k, m) { const c = this.c, w = dist2(e.x, e.z, c.x, c.z) * k + m; return { x: e.x + (this.r() - 0.5) * 2 * w, z: e.z + (this.r() - 0.5) * 2 * w, t: this.s.t }; }
   smoked(ax, ay, az, bx, by, bz) { for (const q of this.s.smokes) { if (this.s.t - q.t0 < 1.5) continue; const dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((q.x - ax) * dx + (q.y - ay) * dy + (q.z - az) * dz) / l2, 0, 1); if (Math.hypot(ax + dx * t - q.x, ay + dy * t - q.y, az + dz * t - q.z) < q.r * 0.85) return true; } return false; }
   onNoise(src, x, z, loud, line) {

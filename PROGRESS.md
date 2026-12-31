@@ -91,3 +91,9 @@
 - **Prijava** (`stanje.js`): stanje igre in slika zaslona iz trenutka, ko se klepet odpre. Novo polje v podatkih dodaj tam.
 - **Povezava** (`claude.js`): deluje samo na zasebni strani claude.ai, drugje okno prijavo kopira. Ključa v kodi ni in ga ne sme biti. Oblika shranjenih prijav je opisana v datoteki.
 - Test: `node build.mjs && node build.mjs --debug --dev && node test/klepet.mjs - [navadna,krajevno,igra,povezava,izpad]`. Povezavo s claude.ai nadomesti ponaredek. Pred objavo zgradi brez `--dev`.
+
+## Nastavljive tipke in tiha hoja (želja uporabnika)
+- **Tipke** (`src/client/tipke.js`): dejanja s privzetimi tipkami so v `ACTS`, besedila v `TXT`; `settings.keys` hrani samo igralčeve spremembe. Novo dejanje dodaj v `ACTS` in `TXT.acts` ter v `input()` v `main.js`. V namig napiši `{dejanje}`, na primer `{use}`: igra tam pokaže igralčevo tipko.
+- **Hoja** (Ctrl ali Caps Lock) je tiha: korakov ne slišijo igralec sam, drugi igralci in boti. Velja tudi v počepu in med merjenjem, hitrost je takrat največ `SPEED.walk`. Odjemalec pošlje bit 2048 v `f`, posnetek stanja ga nosi v bajtu stopenj opreme (`quiet`). `PROTO` ostaja 7; kdor ima starejšo različico, hojo še sliši.
+- **Ctrl + W** v oknu brskalnika zapre zavihek, tega ni mogoče preprečiti. V celem zaslonu (`full()`) dobi tipke igra; program s tem nima težav.
+- Testa: `node test/tipke.mjs okno|igra` in `node test/tiho.mjs` (dva prava igralca in bot).
