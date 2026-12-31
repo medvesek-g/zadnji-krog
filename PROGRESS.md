@@ -84,3 +84,10 @@
 - Imena igralcev, kode sob in klepet se ne prevajajo (seznam `IME`; za nova mesta `translate="no"`). Napovedovalec govori slovensko, podnapise ima v obeh jezikih.
 - Gostitelj pošilja slovenska besedila, vsak igralec jih vidi v svojem jeziku. `PROTO` ostaja 7.
 - Test: `node test/jezik.mjs` izpiše manjkajoča in odvečna besedila (brez brskalnika), `node test/jezik.mjs meni|tekma` preizkusi menjavo v brskalniku (gradnja `--dev`).
+
+## Razvojna različica s klepetom za prijave (želja uporabnika)
+- **Gradnja**: `node build.mjs --debug` naredi `dist/debug.html` (vstop `src/debug/main.js`). Klepet ne spreminja datotek igre, stanje bere prek `window.__app`, zato je `dist/index.html` do bajta enak kot brez njega.
+- **Okno** (`klepet.js`): F8 ali `/claude` v klepetu igre. Dokler je odprto, igra ne dobi tipk in miške, igra sam proti botom pa se ustavi. Besedila so v `T`, v obeh jezikih.
+- **Prijava** (`stanje.js`): stanje igre in slika zaslona iz trenutka, ko se klepet odpre. Novo polje v podatkih dodaj tam.
+- **Povezava** (`claude.js`): deluje samo na zasebni strani claude.ai, drugje okno prijavo kopira. Ključa v kodi ni in ga ne sme biti. Oblika shranjenih prijav je opisana v datoteki.
+- Test: `node build.mjs && node build.mjs --debug --dev && node test/klepet.mjs - [navadna,krajevno,igra,povezava,izpad]`. Povezavo s claude.ai nadomesti ponaredek. Pred objavo zgradi brez `--dev`.

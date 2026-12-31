@@ -23,9 +23,18 @@ npm install
 node build.mjs            # dist/index.html (vsa igra v eni datoteki) in dist/server.mjs
 node dist/server.mjs      # strežnik za domače omrežje na vratih 8080
 node build.mjs --app      # dist/app, vsebina programa za Windows
+node build.mjs --debug    # dist/debug.html, razvojna različica s klepetom za prijave
 ```
 
 `dist/index.html` se lahko odpre tudi z dvoklikom v brskalniku.
+
+### Razvojna različica
+
+`dist/debug.html` je ista igra s skritim klepetom, v katerem Claudu sporočiš napako ali željo. Odpre ga tipka **F8** ali ukaz `/claude` v klepetu igre. V različici za igralce (`dist/index.html`) klepeta ni.
+
+- Zraven prijave gredo slika zaslona in podatki o igri: mesto na zemljevidu, orožje, seme tekme, zadnji dogodki in tipke, napake, nastavitve in grafična kartica. Ime, koda sobe in naslovi IP niso v podatkih, na sliki zaslona pa so vidni, če so takrat na zaslonu.
+- Igra, objavljena kot zasebna stran na claude.ai, prijavo shrani, jo pošlje Claudu in pokaže njegov odgovor. Odprta kot datoteka ali s strežnika prijavo samo kopira, da jo prilepiš v pogovor s Claudom.
+- V kodi in v zgrajeni datoteki ni nobenega ključa.
 
 ## Zgradba
 
@@ -34,6 +43,7 @@ node build.mjs --app      # dist/app, vsebina programa za Windows
 | `src/shared` | svet, fizika gibanja in vozil, balistika, predmeti; enako pri gostitelju in igralcih |
 | `src/sim` | potek tekme, boti, gostitelj sobe |
 | `src/client` | izris (three.js), liki, orožja, vmesnik, zvok |
+| `src/debug` | klepet s Claudom, samo v razvojni različici |
 | `src/net`, `server`, `app` | povezave, strežnik, program za Windows |
 | `test` | samodejni preizkusi |
 | `PROGRESS.md` | dnevnik dela in odprte naloge |
