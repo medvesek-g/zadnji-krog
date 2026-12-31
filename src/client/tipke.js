@@ -1,7 +1,7 @@
 // Tipke: privzeta razporeditev, igralčeve spremembe (settings.keys, samo razlike) in okno za spreminjanje.
 // Koda je KeyboardEvent.code (mesto na tipkovnici), Mouse0 do Mouse4 ali WheelUp/WheelDown. Novo dejanje dodaj v ACTS in v TXT.acts.
 const ACTS = [ // skupine v istem vrstnem redu kot TXT.groups; dejanje: [prva, druga privzeta tipka]
-  { fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], sprint: ['ShiftLeft', 'ShiftRight'], walk: ['CapsLock'], jump: ['Space'], crouch: ['KeyC'], prone: ['KeyZ'], ll: ['KeyQ'], lr: ['KeyE'] },
+  { fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], sprint: ['ShiftLeft', 'ShiftRight'], walk: ['ControlLeft', 'CapsLock'], jump: ['Space'], crouch: ['KeyC'], prone: ['KeyZ'], ll: ['KeyQ'], lr: ['KeyE'] },
   { fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], mode: ['KeyB'], zup: ['PageUp'], zdn: ['PageDown'], s1: ['Digit1'], s2: ['Digit2'], s3: ['Digit3'], s4: ['Digit4'], s5: ['KeyG'], next: ['WheelDown'], prev: ['WheelUp'], hol: ['KeyX'] },
   { use: ['KeyF'], inv: ['Tab'], heal: ['KeyH'], q0: ['Digit5'], q1: ['Digit6'], q2: ['Digit7'], q3: ['Digit8'], q4: ['Digit9'], q5: ['Digit0'] },
   { map: ['KeyM'], mini: ['KeyN'], mark: ['KeyT'], view: ['KeyV'], free: ['AltLeft', 'Mouse1'], horn: ['KeyK'], chat: ['Enter'] },
@@ -13,11 +13,10 @@ const TXT = {
   press: 'Pritisni …', reset: 'Privzete tipke', sure: 'Res ponastavim vse?', wasReset: 'Vse tipke so spet privzete.',
   saved: 'Shranjeno: {key} je »{act}«.', cleared: 'Polje za »{act}« je prazno.', moved: '{key} je zdaj »{act}«, prej »{old}«.', lost: '»{old}« je zdaj brez tipke.',
   taken: 'To tipko potrebuje igra, brskalnik ali sistem. Izberi drugo.', noWheel: 'Za »{act}« kolešček ni primeren. Izberi tipko ali gumb.',
-  ctrl: 'Pozor: v brskalniku Ctrl + W zapre zavihek. V programu za Windows te težave ni.',
   aria1: '{act}, prva tipka: {key}', aria2: '{act}, druga tipka: {key}', none: 'prazno',
   acts: {
     fwd: 'Naprej', back: 'Nazaj', left: 'Levo', right: 'Desno', sprint: 'Tek, v merku zadrži dih', walk: 'Počasna hoja', jump: 'Skok, ročna zavora', crouch: 'Počep', prone: 'Leži', ll: 'Nagib levo', lr: 'Nagib desno',
-    fire: 'Streljanje, met bombe', ads: 'Merjenje', reload: 'Polnjenje', mode: 'Način streljanja', zup: 'Merjenje dlje', zdn: 'Merjenje bližje', s1: 'Prvo orožje', s2: 'Drugo orožje', s3: 'Pištola', s4: 'Hladno orožje', s5: 'Bombe', next: 'Naslednje orožje', prev: 'Prejšnje orožje', hol: 'Pospravi orožje',
+    fire: 'Streljanje, met bombe', ads: 'Merjenje', reload: 'Polnjenje', mode: 'Način streljanja', zup: 'Merek dlje', zdn: 'Merek bližje', s1: 'Prvo orožje', s2: 'Drugo orožje', s3: 'Pištola', s4: 'Hladno orožje', s5: 'Bombe', next: 'Naslednje orožje', prev: 'Prejšnje orožje', hol: 'Pospravi orožje',
     use: 'Poberi, vrata, vozilo, padalo', inv: 'Nahrbtnik', heal: 'Najboljše zdravilo', q0: '1. hitra reža', q1: '2. hitra reža', q2: '3. hitra reža', q3: '4. hitra reža', q4: '5. hitra reža', q5: '6. hitra reža',
     map: 'Karta', mini: 'Povečava male karte', mark: 'Označi točko', view: 'Menjava pogleda', free: 'Prost pogled', horn: 'Hupa', chat: 'Klepet',
   },
@@ -95,7 +94,7 @@ export function open(app) {
       if (c === null) return show(); if (c && !okCode(c)) { say('taken', {}, 1); return false; } if (c.startsWith('Wheel') && HOLD.has(a)) { say('noWheel', { act }, 1); return false; }
       if (k?.length === 1 && k.trim() && !LAY.has(c) && !/^(Numpad|Digit)/.test(c)) S.keyN = { ...S.keyN, [c]: k.toUpperCase() }; // brskalnik brez getLayoutMap: zapomni si napis
       const key = label(c), from = assign(a, +b.dataset.i, c), old = TXT.acts[from]; save();
-      if (from) say(main(from) ? 'moved' : 'lost', { key, act, old }, !main(from)); else say(!c ? 'cleared' : /^Control/.test(c) && !globalThis.zkApp ? 'ctrl' : 'saved', { key, act });
+      if (from) say(main(from) ? 'moved' : 'lost', { key, act, old }, !main(from)); else say(c ? 'saved' : 'cleared', { key, act });
     });
   };
   const r = document.createElement('button'); r.className = 'tkr'; r.textContent = TXT.reset; E.querySelector('.db').append(r); let sure = 0;

@@ -35,6 +35,7 @@ NAČINI
 NAJPOMEMBNEJŠE TIPKE
    W A S D       hoja             Shift       tek (pri merjenju zadrži dih)
    Preslednica   skok, preskok    C / Z       čep / leža
+   Ctrl          počasna hoja (v brskalniku igraj v celem zaslonu, sicer Ctrl + W zapre zavihek)
    F             poberi, vrata, vozilo, skok iz letala, padalo
    Desni klik    merjenje         R           polnjenje
    PgUp / PgDn   merjenje na razdaljo (100 m in več)
