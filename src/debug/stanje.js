@@ -29,7 +29,7 @@ export function belezi(a) { // dogodki tekme in pot igralca v zadnjih 30 sekunda
 function kraj(x, z) { const l = PLACES.map((p) => [Math.round(hyp(p.x - x, p.z - z) - p.r), p.name]).sort((a, b) => a[0] - b[0])[0]; return l[0] <= 0 ? l[1] : `${l[0]} m od kraja ${l[1]}`; }
 function zaslon(a) { // odprta okna in vidno besedilo; koda sobe in naslovi IP ne gredo zraven
   const H = a.hud, okna = Object.entries({ pavza: a.esc, garderoba: a.gd, nahrbtnik: H && !H.invE.hidden, karta: H && !H.mapE.hidden, rezultati: H && !H.resE.hidden, cakalnica: a.game?.on && a.game.wait }).filter((q) => q[1]).map((q) => q[0]); const n = a.dl?.querySelector('h2')?.textContent; if (n) okna.push(n);
-  let s = [...document.querySelectorAll('.load,.ui,.dlg,.gard,.hud,.clk,.fatal')].map((e) => e.innerText).join(' ').replace(/\s+/g, ' ').replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, '•'); if (a.net?.code) s = s.replaceAll(a.net.code, '•'); return { del: a.view0, okna, besedilo: s.slice(0, 700) };
+  let s = [...document.querySelectorAll('.load,.ui,.dlg,.gard,.hud,.clk,.fatal')].filter((e) => e.getClientRects().length).map((e) => e.innerText).join(' ').replace(/\s+/g, ' ').replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, '•'); if (a.net?.code) s = s.replaceAll(a.net.code, '•'); return { del: a.view0, okna, besedilo: s.slice(0, 700) };
 }
 function tekma(a, G) {
   const z = G.zone, t = G.now(), c = G.zc || z.c, k = (q) => q && q.map(Math.round);
