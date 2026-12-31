@@ -34,6 +34,7 @@ node build.mjs --debug    # dist/debug.html, razvojna različica s klepetom za p
 
 - Zraven prijave gredo slika zaslona in podatki o igri: mesto na zemljevidu, orožje, seme tekme, zadnji dogodki in tipke, napake, nastavitve in grafična kartica. Ime, koda sobe in naslovi IP niso v podatkih, na sliki zaslona pa so vidni, če so takrat na zaslonu.
 - Igra, objavljena kot zasebna stran na claude.ai, prijavo shrani, jo pošlje Claudu in pokaže njegov odgovor. Odprta kot datoteka ali s strežnika prijavo samo kopira, da jo prilepiš v pogovor s Claudom.
+- Ko Claude objavljeno stran posodobi, se odprta stran naloži na novo. Če takrat igraš ali imaš odprt klepet, se to zgodi šele po tekmi oziroma ko klepet zapreš.
 - V kodi in v zgrajeni datoteki ni nobenega ključa.
 
 ## Zgradba

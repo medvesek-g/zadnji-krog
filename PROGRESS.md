@@ -90,7 +90,8 @@
 - **Okno** (`klepet.js`): F8 ali `/claude` v klepetu igre. Dokler je odprto, igra ne dobi tipk in miške, igra sam proti botom pa se ustavi. Besedila so v `T`, v obeh jezikih.
 - **Prijava** (`stanje.js`): stanje igre in slika zaslona iz trenutka, ko se klepet odpre. Novo polje v podatkih dodaj tam.
 - **Povezava** (`claude.js`): deluje samo na zasebni strani claude.ai, drugje okno prijavo kopira. Ključa v kodi ni in ga ne sme biti. Oblika shranjenih prijav je opisana v datoteki.
-- Test: `node build.mjs && node build.mjs --debug --dev && node test/klepet.mjs - [navadna,krajevno,igra,povezava,izpad]`. Povezavo s claude.ai nadomesti ponaredek. Pred objavo zgradi brez `--dev`.
+- **Posodobitev strani** (`main.js`): stran na claude.ai se ob novi različici naloži na novo. `claude.hot.accept` to med tekmo in ob odprtem klepetu odloži, `claude.hot.restart()` pa pozneje sproži.
+- Test: `node build.mjs && node build.mjs --debug --dev && node test/klepet.mjs - [navadna,krajevno,igra,povezava,nova,izpad]`. Povezavo s claude.ai nadomesti ponaredek. Pred objavo zgradi brez `--dev`.
 
 ## Nastavljive tipke in tiha hoja (želja uporabnika)
 - **Tipke** (`src/client/tipke.js`): dejanja s privzetimi tipkami so v `ACTS`, besedila v `TXT`; `settings.keys` hrani samo igralčeve spremembe. Novo dejanje dodaj v `ACTS` in `TXT.acts` ter v `input()` v `main.js`. V namig napiši `{dejanje}`, na primer `{use}`: igra tam pokaže igralčevo tipko.
