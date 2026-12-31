@@ -1,5 +1,6 @@
 // Tipke: privzeta razporeditev, igralčeve spremembe (settings.keys, samo razlike) in okno za spreminjanje.
 // Koda je KeyboardEvent.code (mesto na tipkovnici), Mouse0 do Mouse4 ali WheelUp/WheelDown. Novo dejanje dodaj v ACTS in v TXT.acts.
+import { t } from './jezik.js'; // besedilo najprej prevede, nato vstavi tipke
 const ACTS = [ // skupine v istem vrstnem redu kot TXT.groups; dejanje: [prva, druga privzeta tipka]
   { fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], sprint: ['ShiftLeft', 'ShiftRight'], walk: ['ControlLeft', 'CapsLock'], jump: ['Space'], crouch: ['KeyC'], prone: ['KeyZ'], ll: ['KeyQ'], lr: ['KeyE'] },
   { fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], mode: ['KeyB'], zup: ['PageUp'], zdn: ['PageDown'], s1: ['Digit1'], s2: ['Digit2'], s3: ['Digit3'], s4: ['Digit4'], s5: ['KeyG'], next: ['WheelDown'], prev: ['WheelUp'], hol: ['KeyX'] },
@@ -51,18 +52,18 @@ export const changed = () => !!S.keys;
 
 // --- napisi: name, short in fill vrnejo golo besedilo, html in tip pa HTML z okvirčki tipk
 const cap = (c) => { const q = LAY.get(c) || S.keyN?.[c]; return typeof q === 'string' && q.trim() ? q.slice(0, 8).toUpperCase() : US[c] || c.replace(/^Key/, '').replace(/^Numpad/, 'Num '); }; // kar piše na tipki: na slovenski tipkovnici je KeyZ tipka Y
-const label = (c) => (!c ? '–' : TXT.keys[c] || KEYS[c] || (/^Digit/.test(c) ? c.slice(5) : cap(c)));
+const label = (c) => (!c ? '–' : t(TXT.keys[c]) || KEYS[c] || (/^Digit/.test(c) ? c.slice(5) : cap(c)));
 const main = (a) => { const b = BIND.get(a) || []; return b[0] || b[1]; };
 export const name = (a) => label(main(a));
-export const short = (a) => { const c = main(a); return TXT.short[c] || SHORT[c] || label(c).replace('Num ', 'N'); };
+export const short = (a) => { const c = main(a); return t(TXT.short[c]) || SHORT[c] || label(c).replace('Num ', 'N'); };
 // {dejanje} v besedilu postane igralčeva tipka, ostale {vrednosti} so v v: fill('Pritisni {use}'), fill('{item}: tipka {key}', { item, key })
-export const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, a) => v[a] ?? (DEFS.has(a) ? name(a) : m));
+export const fill = (s, v = {}) => t(s).replace(/\{(\w+)\}/g, (m, a) => t(v[a]) ?? (DEFS.has(a) ? name(a) : m));
 const box = (t) => `<kbd>${t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`)}</kbd>`;
-export const html = (s) => s.replace(/\{(\w+)\}/g, (m, a) => (DEFS.has(a) ? box(name(a)) : m));
+export const html = (s) => t(s).replace(/\{(\w+)\}/g, (m, a) => (DEFS.has(a) ? box(name(a)) : m));
 // Namigi med igro smejo namesto {dejanj} pisati kar privzete tipke (»F: poberi, 1–4 sedež, klik: hupa«); tudi te zamenja.
 const OLD = { W: 'fwd', A: 'left', S: 'back', D: 'right', F: 'use', M: 'map', R: 'reload', G: 's5', Tab: 'inv', Space: 'jump', Shift: 'sprint' };
 export const tip = (s) => {
-  if (/\{\w+\}/.test(s)) return html(s); const slots = fill('{s1} {s2} {s3} {s4}'), old = (w) => (OLD[w] ? name(OLD[w]) : w === '1–4' && slots !== '1 2 3 4' ? slots : w);
+  s = t(s); if (/\{\w+\}/.test(s)) return html(s); const slots = fill('{s1} {s2} {s3} {s4}'), old = (w) => (OLD[w] ? name(OLD[w]) : w === '1–4' && slots !== '1 2 3 4' ? slots : w);
   return s.replace(/(^|[ ,(/])([WASDFMRG]|Tab|Space|Shift|[0-9]–[0-9])(?=[ :,)/]|$)/g, (_, a, w) => a + box(old(w))).replace(/\bklik(?=:)/g, (w) => (main('fire') === 'Mouse0' ? w : box(name('fire'))));
 };
 

@@ -77,3 +77,10 @@
 - **Zatikanje**: `test/zatik.mjs kakovost [hold]` pokaže, kaj se med igro prvič naloži. Prej 11 senčilnikov in okoli 360 modelov po skoku ter 1,2 s računanja dlani ob prvem orožju; zdaj 0 senčilnikov in okoli 15 modelov.
 - **Čakalnica** (`letalo.js`): `work()` pripravi like, dlani, orožja in opremo, `warm()` vse enkrat nariše v majhno okence. Gostitelj (`wait()` v `host.js`) čaka sporočilo `rdy` vseh, najdlje 50 s, nato `go` s 3 s odštevanja. Preizkusi čakalnico preskočijo (`window.__hitro`), razen z `hold: true`. Slike: `test/cakal.mjs`, dva igralca: `test/dva.mjs`.
 - `PROTO` je 7.
+
+## Slovenščina in angleščina (želja uporabnika)
+- **Jezik** (`src/client/jezik.js`, prevodi `src/client/en.js`): besedila v kodi ostanejo slovenska, v `en.js` je levo slovensko, desno angleško. V angleščini opazovalec prevede vsako besedilo, ko pride na stran, še pred izrisom; v slovenščini ne teče. Izbira je v začetnem meniju in v Nastavitvah (`settings.lang`), velja takoj, tudi med tekmo. Privzeta je slovenščina.
+- **Novo besedilo**: napiši ga slovensko kot doslej in v `en.js` dodaj vrstico. `t()` pokliči sam le pri risanju na platno (`hud.js`) in pri stavkih s `{tipkami}` (`tipke.js`). Brez prevoda besedilo ostane slovensko, igra pa deluje naprej.
+- Imena igralcev, kode sob in klepet se ne prevajajo (seznam `IME`; za nova mesta `translate="no"`). Napovedovalec govori slovensko, podnapise ima v obeh jezikih.
+- Gostitelj pošilja slovenska besedila, vsak igralec jih vidi v svojem jeziku. `PROTO` ostaja 7.
+- Test: `node test/jezik.mjs` izpiše manjkajoča in odvečna besedila (brez brskalnika), `node test/jezik.mjs meni|tekma` preizkusi menjavo v brskalniku (gradnja `--dev`).

@@ -5,6 +5,7 @@ KAJ POTREBUJETE
 Računalnik z miško in tipkovnico. Program Zadnji-krog.exe je za Windows 10 ali 11 (64-bitni) in ga ni treba namestiti.
 Na Macu in Linuxu uporabi datoteko zadnji-krog.html v brskalniku Chrome, Edge ali Firefox.
 Vsi morate imeti isto različico igre.
+English: click “English” at the bottom of the main menu. The rules and controls are in the game under “Controls and rules”.
 
 PRVI ZAGON NA WINDOWS
 - Program nima plačljivega podpisa, zato se lahko pokaže modro okno »Windows je zaščitil vaš računalnik«.
@@ -69,6 +70,8 @@ KAKO SE IGRA
    POSEBNA OPREMA: po svetu so skrite čelade in nahrbtniki v obliki živali in hrane. Nosiš jih take, kot jih najdeš.
    ČAKALNICA: pred skokom ekipa čaka v letalu, da se igra naloži vsem. Tekma se začne, ko so pripravljeni vsi.
    NAPOVEDOVALEC in šaljivi zvoki se izklopijo v Nastavitvah.
+   JEZIK: slovenščina ali angleščina. Zamenjaš ga s klikom na »English« spodaj v začetnem meniju ali v Nastavitvah.
+   Igra si ga zapomni. V isti sobi ima lahko vsak svojega. Napovedovalec govori slovensko, podnapise ima v obeh jezikih.
 
 ČE JE IGRA POČASNA
    V Nastavitvah izberi nižjo kakovost slike in pusti vklopljeno samodejno prilagajanje ločljivosti.
